@@ -1,4 +1,4 @@
-"""Copy button (window: first in the button row; overlay: left of the note box): last answer to the clipboard."""
+"""Copy button (window: first in the button row; overlay: left of the note box): last answer to the clipboard, as plain text."""
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
@@ -26,7 +26,14 @@ def test_copies_the_last_answer(qtbot):
         answer(v, 1, "First **answer**")
         answer(v, 2, "Second answer\n\n```go\nfmt.Println(1)\n```")
         qtbot.mouseClick(v.copy_button, Qt.MouseButton.LeftButton)
-        assert QApplication.clipboard().text() == "Second answer\n\n```go\nfmt.Println(1)\n```"
+        assert QApplication.clipboard().text() == "Second answer\n\nfmt.Println(1)"
+
+
+def test_copies_plain_text_without_markdown(qtbot):
+    for v in views(qtbot):
+        answer(v, 1, "## Plan\n\n- use **Redis**\n- call `get()`")
+        qtbot.mouseClick(v.copy_button, Qt.MouseButton.LeftButton)
+        assert QApplication.clipboard().text() == "Plan\n\n- use Redis\n- call get()"
 
 
 def test_copies_the_answer_while_it_streams(qtbot):

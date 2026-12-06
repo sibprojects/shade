@@ -27,6 +27,7 @@ from shade.models import (
     UtteranceAdded,
 )
 from shade.engine import QUICK_ACTIONS
+from shade.plain_text import markdown_to_plain
 from shade.transcript import joins, line_start
 from shade.ui.syntax import SYNTAX, lexer_for, spans
 from shade.ui.ui_state import ui_state
@@ -461,12 +462,13 @@ class HintView(QWidget):
             self._status.setText(e.message)
 
     def copy_answer(self) -> None:
-        """The answer on screen (even while it streams), else the last finished one."""
+        """The answer on screen (even while it streams), else the last finished one,
+        as plain text: no Markdown marks, so it pastes cleanly anywhere."""
         text = self.current_text() or self._last_answer
         if not text:
             self._status.setText("No answer yet.")
             return
-        QGuiApplication.clipboard().setText(text)
+        QGuiApplication.clipboard().setText(markdown_to_plain(text))
         self.copy_button.setText("Copied")
         self._copied_timer.start(COPIED_MS)
 
