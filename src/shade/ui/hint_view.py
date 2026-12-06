@@ -27,8 +27,8 @@ from shade.models import (
     UtteranceAdded,
 )
 from shade.engine import QUICK_ACTIONS
-from shade.plain_text import markdown_to_plain
 from shade.transcript import joins, line_start
+from shade.ui.plain_text import is_code, markdown_to_plain
 from shade.ui.syntax import SYNTAX, lexer_for, spans
 from shade.ui.ui_state import ui_state
 
@@ -48,11 +48,6 @@ COPIED_MS = 1500  # how long the Copy button says "Copied"
 HEADER_PREFIX = "Q:"  # starts each question line in the answer feed
 
 
-def _is_code(block) -> bool:
-    fmt = block.blockFormat()
-    return fmt.hasProperty(QTextFormat.Property.BlockCodeFence) or fmt.nonBreakableLines()
-
-
 def style_code_blocks(doc: QTextDocument, point_size: int) -> None:
     """Code blocks from Markdown: on black, own font size, wrapped to the width
     of the view instead of needing a horizontal scrollbar, and with syntax
@@ -60,7 +55,7 @@ def style_code_blocks(doc: QTextDocument, point_size: int) -> None:
     runs: list[list] = []  # consecutive lines of one code block
     block = doc.begin()
     while block.isValid():
-        if _is_code(block):
+        if is_code(block):
             language = block.blockFormat().stringProperty(QTextFormat.Property.BlockCodeLanguage)
             if runs and runs[-1][-1].next() == block and runs[-1][0].blockFormat().stringProperty(
                 QTextFormat.Property.BlockCodeLanguage
