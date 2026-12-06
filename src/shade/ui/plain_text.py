@@ -11,7 +11,7 @@ from PySide6.QtGui import QTextBlock, QTextBlockFormat, QTextCursor, QTextDocume
 
 _BULLETS = {QTextListFormat.Style.ListDisc, QTextListFormat.Style.ListCircle, QTextListFormat.Style.ListSquare}
 _TASKS = {QTextBlockFormat.MarkerType.Checked: "[x] ", QTextBlockFormat.MarkerType.Unchecked: "[ ] "}
-_OBJECT = "Fffc"  # an image's placeholder character
+_OBJECT = chr(0xFFFC)  # an image's placeholder character
 
 
 def _inline(block: QTextBlock) -> str:
