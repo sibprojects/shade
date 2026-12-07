@@ -28,7 +28,7 @@ from shade.models import (
 )
 from shade.engine import QUICK_ACTIONS
 from shade.transcript import joins, line_start
-from shade.ui.plain_text import is_code, markdown_to_plain
+from shade.ui.plain_text import code_key, markdown_to_plain, set_markdown
 from shade.ui.syntax import SYNTAX, lexer_for, spans
 from shade.ui.ui_state import ui_state
 
@@ -55,11 +55,8 @@ def style_code_blocks(doc: QTextDocument, point_size: int) -> None:
     runs: list[list] = []  # consecutive lines of one code block
     block = doc.begin()
     while block.isValid():
-        if is_code(block):
-            language = block.blockFormat().stringProperty(QTextFormat.Property.BlockCodeLanguage)
-            if runs and runs[-1][-1].next() == block and runs[-1][0].blockFormat().stringProperty(
-                QTextFormat.Property.BlockCodeLanguage
-            ) == language:
+        if (key := code_key(block)) is not None:
+            if runs and runs[-1][-1].next() == block and code_key(runs[-1][0]) == key:
                 runs[-1].append(block)
             else:
                 runs.append([block])
@@ -459,11 +456,11 @@ class HintView(QWidget):
     def copy_answer(self) -> None:
         """The answer on screen (even while it streams), else the last finished one,
         as plain text: no Markdown marks, so it pastes cleanly anywhere."""
-        text = self.current_text() or self._last_answer
+        text = markdown_to_plain(self.current_text() or self._last_answer)
         if not text:
             self._status.setText("No answer yet.")
             return
-        QGuiApplication.clipboard().setText(markdown_to_plain(text))
+        QGuiApplication.clipboard().setText(text)
         self.copy_button.setText("Copied")
         self._copied_timer.start(COPIED_MS)
 
@@ -491,7 +488,7 @@ class HintView(QWidget):
         kept = bar.value()
         self._rendering = True  # scroll changes from here on are ours, not the user's
         try:
-            self._current.setMarkdown(markdown)
+            set_markdown(self._current.document(), markdown)
             style_code_blocks(self._current.document(), self._code_pt)
             # Follow the newest line; otherwise stay where the user scrolled
             # (re-rendering would reset the view to the top).
@@ -505,7 +502,7 @@ class HintView(QWidget):
             self._follow = value >= bar.maximum() - 2
 
     def _render_history(self) -> None:
-        self._history_view.setMarkdown("\n\n---\n\n".join(self._history))
+        set_markdown(self._history_view.document(), "\n\n---\n\n".join(self._history))
         # History code is as much smaller than the history text as the hint's
         # code is than the hint text.
         style_code_blocks(self._history_view.document(), max(7, self._code_pt + self._small_pt - self._font_pt))

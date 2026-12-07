@@ -63,3 +63,43 @@ def test_escapes_and_backslashes_in_code():
 
 def test_extra_blank_lines_are_squeezed():
     assert markdown_to_plain("a\n\n\n\n## b\n\n") == "a\n\nb"
+
+
+# ---- deep review regressions ----------------------------------------------
+
+
+def test_separate_code_blocks_stay_separate():
+    md = "```py\na = 1\n```\n\n```sh\nls\n```"
+    assert markdown_to_plain(md) == "a = 1\n\nls"
+    md = "Text\n\n    code\n\n```\nfenced\n```"
+    assert markdown_to_plain(md) == "Text\n\ncode\n\nfenced"
+
+
+def test_angle_brackets_are_text_not_html():
+    assert markdown_to_plain("Use <T> generics in List<String> ok") == "Use <T> generics in List<String> ok"
+
+
+def test_link_url_once_for_formatted_link_text():
+    assert markdown_to_plain("[**bold** docs](https://x.io) next") == "bold docs (https://x.io) next"
+
+
+def test_email_autolink_is_not_repeated():
+    assert markdown_to_plain("Mail <a@b.com>") == "Mail a@b.com"
+
+
+def test_list_item_paragraphs_stay_in_the_item():
+    assert markdown_to_plain("1. a\n\n   b\n2. c\n\nAfter") == "1. a\n   b\n2. c\n\nAfter"
+
+
+def test_nbsp_becomes_a_space():
+    assert markdown_to_plain("x&nbsp;y") == "x y"
+
+
+def test_blank_lines_at_the_end_of_code_are_dropped():
+    assert markdown_to_plain("```py\nx=1\n\n\n```") == "x=1"
+    assert markdown_to_plain("```py\nx=1\n\n\n```\n\nEnd") == "x=1\n\nEnd"
+
+
+def test_nothing_visible_gives_empty_text():
+    assert markdown_to_plain("```py\n") == ""
+    assert markdown_to_plain("![img](x.png)") == ""
