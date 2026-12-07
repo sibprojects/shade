@@ -97,3 +97,20 @@ def test_overlay_button_sits_left_of_the_note(qtbot):
     assert b.x() < n.x()
     assert abs(b.y() - n.y()) <= 4
     assert v.copy_button.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+
+def test_answer_with_no_visible_text_keeps_the_clipboard(qtbot):
+    for v in views(qtbot):
+        QApplication.clipboard().setText("mine")
+        v.handle(HintStarted(1, "auto", "q?"))
+        v.handle(HintDelta(1, "```py\n"))
+        qtbot.mouseClick(v.copy_button, Qt.MouseButton.LeftButton)
+        assert QApplication.clipboard().text() == "mine"
+        assert v.copy_button.text() == "Copy"
+
+
+def test_angle_brackets_show_in_the_answer_and_history(qtbot):
+    for v in views(qtbot):
+        answer(v, 1, "Use List<String> here")
+        assert "List<String> here" in v._current.toPlainText()
+        assert "List<String> here" in v._history_view.toPlainText()
