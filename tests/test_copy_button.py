@@ -114,3 +114,9 @@ def test_angle_brackets_show_in_the_answer_and_history(qtbot):
         answer(v, 1, "Use List<String> here")
         assert "List<String> here" in v._current.toPlainText()
         assert "List<String> here" in v._history_view.toPlainText()
+
+
+def test_escaped_pipe_in_table_code_shows_without_backslash(qtbot):
+    for v in views(qtbot):
+        answer(v, 1, "| op | ex |\n|---|---|\n| or | `a\|b` |")
+        assert "a|b" in v._current.toPlainText() and "a\|b" not in v._current.toPlainText()

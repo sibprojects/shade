@@ -103,3 +103,22 @@ def test_blank_lines_at_the_end_of_code_are_dropped():
 def test_nothing_visible_gives_empty_text():
     assert markdown_to_plain("```py\n") == ""
     assert markdown_to_plain("![img](x.png)") == ""
+
+
+# ---- simplify round: one code-block grouping for screen and copy ------------
+
+
+def test_code_blocks_split_by_a_rule_stay_apart():
+    assert markdown_to_plain("```py\na\n```\n\n---\n\n```py\nb\n```") == "a\n\nb"
+
+
+def test_table_row_with_empty_cells_is_kept():
+    assert markdown_to_plain("| a | b |\n|---|---|\n|  |  |\n\nafter") == "a\tb\n\t\n\nafter"
+
+
+def test_bare_www_link_is_not_repeated():
+    assert markdown_to_plain("See www.example.com now") == "See www.example.com now"
+
+
+def test_list_paragraph_lines_up_with_its_item_text():
+    assert markdown_to_plain("- a\n  - b\n\n    more b") == "- a\n  - b\n    more b"

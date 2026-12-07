@@ -28,7 +28,7 @@ from shade.models import (
 )
 from shade.engine import QUICK_ACTIONS
 from shade.transcript import joins, line_start
-from shade.ui.plain_text import code_key, markdown_to_plain, set_markdown
+from shade.ui.plain_text import code_runs, markdown_to_plain, set_markdown
 from shade.ui.syntax import SYNTAX, lexer_for, spans
 from shade.ui.ui_state import ui_state
 
@@ -52,16 +52,7 @@ def style_code_blocks(doc: QTextDocument, point_size: int) -> None:
     """Code blocks from Markdown: on black, own font size, wrapped to the width
     of the view instead of needing a horizontal scrollbar, and with syntax
     colors for the languages Shade knows (the language comes from the fence)."""
-    runs: list[list] = []  # consecutive lines of one code block
-    block = doc.begin()
-    while block.isValid():
-        if (key := code_key(block)) is not None:
-            if runs and runs[-1][-1].next() == block and code_key(runs[-1][0]) == key:
-                runs[-1].append(block)
-            else:
-                runs.append([block])
-        block = block.next()
-    for run in runs:
+    for run in code_runs(doc):
         for b in run:
             fmt = b.blockFormat()
             fmt.setNonBreakableLines(False)
