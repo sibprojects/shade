@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QGuiApplication, QFont, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
+from PySide6.QtGui import QFont, QGuiApplication, QTextCursor
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
-    QSizePolicy,
     QPlainTextEdit,
     QPushButton,
     QSplitter,
@@ -28,150 +27,25 @@ from shade.models import (
 )
 from shade.engine import QUICK_ACTIONS
 from shade.transcript import joins, line_start
-from shade.ui.plain_text import code_runs, markdown_to_plain, set_markdown
-from shade.ui.syntax import SYNTAX, lexer_for, spans
+from shade.ui.code_style import style_code_blocks
+from shade.ui.note_edit import NoteEdit
+from shade.ui.plain_text import markdown_to_plain, set_markdown
 from shade.ui.ui_state import ui_state
 
 # Buttons in the window, between the answers and the transcript/history tabs.
 ACTION_BUTTONS = [(name, label) for name, (label, _, _) in QUICK_ACTIONS.items()] + [("recap", "Recap")]
 
 ERROR_MS = 8000
-CODE_BG = QColor("#000000")
-CODE_FG = QColor("#e8e8e8")
-CODE_FONTS = ["Consolas", "Cascadia Mono", "Courier New"]
-CODE_GAP = 8  # px above and below a code block
 FEED_MAX = 20  # earlier answers kept on screen
 OVERLAY_TRANSCRIPT_LINES = 200
 SPLIT_GRAB = 5  # px around the overlay's 1 px hint/transcript border that grab it
-NOTE_MAX_LINES = 5  # the note box grows up to this many lines, then scrolls
 COPIED_MS = 1500  # how long the Copy button says "Copied"
 HEADER_PREFIX = "Q:"  # starts each question line in the answer feed
-
-
-def style_code_blocks(doc: QTextDocument, point_size: int) -> None:
-    """Code blocks from Markdown: on black, own font size, wrapped to the width
-    of the view instead of needing a horizontal scrollbar, and with syntax
-    colors for the languages Shade knows (the language comes from the fence)."""
-    for run in code_runs(doc):
-        for b in run:
-            fmt = b.blockFormat()
-            fmt.setNonBreakableLines(False)
-            fmt.setBackground(CODE_BG)
-            # Space between code blocks that follow each other directly.
-            fmt.setTopMargin(CODE_GAP if b == run[0] else 0)
-            fmt.setBottomMargin(CODE_GAP if b == run[-1] else 0)
-            cursor = QTextCursor(b)
-            cursor.setBlockFormat(fmt)
-            cursor.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
-            char = cursor.charFormat()
-            char.setForeground(CODE_FG)
-            char.setFontPointSize(point_size)
-            char.setFontFixedPitch(True)
-            char.setFontFamilies(CODE_FONTS)
-            cursor.mergeCharFormat(char)
-            cursor.setBlockCharFormat(char)
-        _highlight(doc, run)
-
-
-def _highlight(doc: QTextDocument, run: list) -> None:
-    language = run[0].blockFormat().stringProperty(QTextFormat.Property.BlockCodeLanguage)
-    lexer = lexer_for(language)
-    if lexer is None:
-        return
-    # Offsets in the joined code -> document positions, line by line.
-    starts, doc_starts, offset = [], [], 0
-    for b in run:
-        starts.append(offset)
-        doc_starts.append(b.position())
-        offset += len(b.text()) + 1
-    code = "\n".join(b.text() for b in run)
-    cursor = QTextCursor(doc)
-    line = 0
-    for start, end, role in spans(code, lexer):
-        fmt = QTextCharFormat()
-        fmt.setForeground(QColor(SYNTAX[role]))
-        if role == "comment":
-            fmt.setFontItalic(True)
-        while line + 1 < len(starts) and starts[line + 1] <= start:
-            line += 1
-        # A token may span lines (multi-line strings): color it piece by piece.
-        i, s = line, start
-        while s < end and i < len(starts):
-            line_end = starts[i] + len(run[i].text())
-            e = min(end, line_end)
-            if e > s:
-                cursor.setPosition(doc_starts[i] + s - starts[i])
-                cursor.setPosition(doc_starts[i] + e - starts[i], QTextCursor.MoveMode.KeepAnchor)
-                cursor.mergeCharFormat(fmt)
-            i += 1
-            if i < len(starts):
-                s = max(s, starts[i])
 
 
 def _entry_markdown(question: str, answer: str) -> str:
     q = question.strip() or "(screenshot)"
     return f"**{HEADER_PREFIX}** {q}\n\n{answer}"
-
-
-class NoteEdit(QPlainTextEdit):
-    """Box to type a note to the AI: Enter asks now, Ctrl+Enter only adds it,
-    Shift+Enter starts a new line. One line high; grows with the text up to
-    NOTE_MAX_LINES, then scrolls."""
-
-    submitted = Signal(str, bool)  # text, ask now
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setObjectName("note")
-        self.setPlaceholderText(
-            "Note to AI — Enter: ask now · Ctrl+Enter: just add to the context · Shift+Enter: new line"
-        )
-        self.setTabChangesFocus(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.document().setDocumentMargin(2)
-        self.textChanged.connect(self._fit_height)
-        self._fit_height()
-
-    def text(self) -> str:
-        return self.toPlainText()
-
-    def _fit_height(self, *_) -> None:
-        # A plain-text document's height is its number of laid-out lines
-        # (wrapped lines included); blocks not laid out yet count as one.
-        doc = self.document()
-        lines = max(1, round(doc.size().height()), doc.blockCount())
-        shown = min(lines, NOTE_MAX_LINES)
-        self.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAsNeeded if lines > NOTE_MAX_LINES else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        # Border and padding from the stylesheet: what the frame adds around the text area.
-        m = self.contentsMargins()
-        height = shown * self.fontMetrics().lineSpacing() + 2 * doc.documentMargin() + m.top() + m.bottom()
-        self.setFixedHeight(round(height))
-
-    def changeEvent(self, e):  # noqa: N802
-        super().changeEvent(e)
-        if e.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
-            self._fit_height()
-
-    def showEvent(self, e):  # noqa: N802
-        super().showEvent(e)
-        self._fit_height()
-
-    def keyPressEvent(self, e):  # noqa: N802
-        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            if e.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-                self.insertPlainText("\n")  # soft Enter: a new line in the note
-                return
-            text = self.text().strip()
-            if text:
-                ask = not (e.modifiers() & Qt.KeyboardModifier.ControlModifier)
-                self.clear()
-                self.submitted.emit(text, ask)
-            return
-        super().keyPressEvent(e)
 
 
 class HintView(QWidget):
@@ -259,65 +133,70 @@ class HintView(QWidget):
         self.action_bar: QWidget | None = None
         self.action_buttons: list[QPushButton] = []
         if compact:
-            layout.setSpacing(2)  # overlay: blocks close together
-            # Overlay: the hint takes most of the space; a strip of the last
-            # transcript lines below it (drag the border to resize); no history.
-            self._transcript.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            self._transcript.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            self.split = QSplitter(Qt.Orientation.Vertical)
-            self.split.setHandleWidth(1)  # thin; it can be grabbed SPLIT_GRAB px around it
-            self.split.setChildrenCollapsible(False)
-            for vp in (self._current.viewport(), self._transcript.viewport()):
-                vp.setMouseTracking(True)
-                vp.installEventFilter(self)
-                self._vp_cursors[vp] = vp.cursor()
-            self.split.addWidget(self._current)
-            self.split.addWidget(self._transcript)
-            self.split.setStretchFactor(0, 1)
-            self.split.setStretchFactor(1, 0)
-            self._fit_transcript_strip()
-            self.split.setSizes([1000, self._strip_height()])
-            layout.addWidget(self.split, 1)
-            note_row = QHBoxLayout()
-            note_row.setSpacing(4)
-            note_row.addWidget(self.copy_button)
-            note_row.addWidget(self.note, 1)
-            layout.addLayout(note_row)
-            layout.addWidget(self._status)  # trigger · model · cost, at the bottom
+            self._build_overlay(layout)
         else:
-            # Window: current hint on top; transcript and history as tabs below.
-            self.tabs = QTabWidget()
-            self.tabs.addTab(self._transcript, "Transcript")
-            if show_history:
-                self.tabs.addTab(self._history_view, "History")
-            # Copy and the quick action buttons, centered right above the tabs.
-            self.action_bar = QWidget()
-            row = QHBoxLayout(self.action_bar)
-            row.setContentsMargins(0, 4, 0, 4)
-            row.addStretch(1)
-            row.addWidget(self.copy_button)
-            for name, label in ACTION_BUTTONS:
-                button = QPushButton(label)
-                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-                button.clicked.connect(lambda checked=False, n=name: self.action_requested.emit(n))
-                row.addWidget(button)
-                self.action_buttons.append(button)
-            row.addStretch(1)
-            lower = QWidget()
-            lower_layout = QVBoxLayout(lower)
-            lower_layout.setContentsMargins(0, 0, 0, 0)
-            lower_layout.setSpacing(0)
-            lower_layout.addSpacing(4)
-            lower_layout.addWidget(self.note)
-            lower_layout.addWidget(self.action_bar)
-            lower_layout.addWidget(self.tabs, 1)
-            self.split = QSplitter(Qt.Orientation.Vertical)
-            self.split.addWidget(self._current)
-            self.split.addWidget(lower)
-            self.split.setStretchFactor(0, 3)
-            self.split.setStretchFactor(1, 2)
-            layout.addWidget(self.split, 1)
-            layout.addWidget(self._status)  # trigger · model · cost, at the bottom
+            self._build_window(layout, show_history)
+        layout.addWidget(self._status)  # trigger · model · cost, at the bottom
+
+    def _build_overlay(self, layout: QVBoxLayout) -> None:
+        layout.setSpacing(2)  # overlay: blocks close together
+        # Overlay: the hint takes most of the space; a strip of the last
+        # transcript lines below it (drag the border to resize); no history.
+        self._transcript.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._transcript.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.split = QSplitter(Qt.Orientation.Vertical)
+        self.split.setHandleWidth(1)  # thin; it can be grabbed SPLIT_GRAB px around it
+        self.split.setChildrenCollapsible(False)
+        for vp in (self._current.viewport(), self._transcript.viewport()):
+            vp.setMouseTracking(True)
+            vp.installEventFilter(self)
+            self._vp_cursors[vp] = vp.cursor()
+        self.split.addWidget(self._current)
+        self.split.addWidget(self._transcript)
+        self.split.setStretchFactor(0, 1)
+        self.split.setStretchFactor(1, 0)
+        self._fit_transcript_strip()
+        self.split.setSizes([1000, self._strip_height()])
+        layout.addWidget(self.split, 1)
+        note_row = QHBoxLayout()
+        note_row.setSpacing(4)
+        note_row.addWidget(self.copy_button)
+        note_row.addWidget(self.note, 1)
+        layout.addLayout(note_row)
+
+    def _build_window(self, layout: QVBoxLayout, show_history: bool) -> None:
+        # Window: current hint on top; transcript and history as tabs below.
+        self.tabs = QTabWidget()
+        self.tabs.addTab(self._transcript, "Transcript")
+        if show_history:
+            self.tabs.addTab(self._history_view, "History")
+        # Copy and the quick action buttons, centered right above the tabs.
+        self.action_bar = QWidget()
+        row = QHBoxLayout(self.action_bar)
+        row.setContentsMargins(0, 4, 0, 4)
+        row.addStretch(1)
+        row.addWidget(self.copy_button)
+        for name, label in ACTION_BUTTONS:
+            button = QPushButton(label)
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.clicked.connect(lambda checked=False, n=name: self.action_requested.emit(n))
+            row.addWidget(button)
+            self.action_buttons.append(button)
+        row.addStretch(1)
+        lower = QWidget()
+        lower_layout = QVBoxLayout(lower)
+        lower_layout.setContentsMargins(0, 0, 0, 0)
+        lower_layout.setSpacing(0)
+        lower_layout.addSpacing(4)
+        lower_layout.addWidget(self.note)
+        lower_layout.addWidget(self.action_bar)
+        lower_layout.addWidget(self.tabs, 1)
+        self.split = QSplitter(Qt.Orientation.Vertical)
+        self.split.addWidget(self._current)
+        self.split.addWidget(lower)
+        self.split.setStretchFactor(0, 3)
+        self.split.setStretchFactor(1, 2)
+        layout.addWidget(self.split, 1)
 
     # ---- fonts ---------------------------------------------------------
 
@@ -433,8 +312,7 @@ class HintView(QWidget):
             self._model = e.model
             self._total_cost = e.total_cost
             if e.id == self._current_id:
-                q = self._current_question or "(screenshot)"
-                self._history.insert(0, f"**Q:** {q}\n\n{self.current_text()}")
+                self._history.insert(0, _entry_markdown(self._current_question, self.current_text()))
                 if self.current_text():
                     self._last_answer = self.current_text()
                 self._render_history()

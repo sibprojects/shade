@@ -1,7 +1,8 @@
 import pytest
 from PySide6.QtGui import QTextCursor, QTextDocument
 
-from shade.ui.hint_view import CODE_FG, SYNTAX, style_code_blocks
+from shade.ui.code_style import CODE_FG, style_code_blocks
+from shade.ui.syntax import SYNTAX
 
 
 def _doc(md, qapp):
