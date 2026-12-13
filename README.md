@@ -1,6 +1,6 @@
 # <img src="docs/images/shade-icon-s.png" width="48" alt=""> Shade
 
-![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/python-3.11–3.14-3776AB?logo=python&logoColor=white)
 ![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![uv](https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white)
 ![PySide6](https://img.shields.io/badge/UI-PySide6-41CD52?logo=qt&logoColor=white)
@@ -288,7 +288,7 @@ sessions/       saved calls (git-ignored)
 ## Requirements
 
 - Windows 10 2004+ / Windows 11
-- Python 3.11 and [uv](https://docs.astral.sh/uv/)
+- Python 3.11–3.14 (3.11 by default, see `.python-version`) and [uv](https://docs.astral.sh/uv/)
 - NVIDIA GPU with CUDA 12 support (tested target: RTX 3070 Ti, 8 GB)
 - Headphones are recommended, so the microphone doesn't pick up the other side
 
@@ -391,7 +391,7 @@ Time to first token for each provider will be added after real calls.
 
 ## Development
 
-- **Environment:** uv, Python 3.11.
+- **Environment:** uv, Python 3.11–3.14 (tested on each).
 - **Tests:** `uv run pytest`. The core (transcript, segmenter, detector,
   engine, providers, session files) is tested with fakes; UI widgets with
   pytest-qt. Audio, GPU, hotkeys and screen capture get scripted manual checks.
