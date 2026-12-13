@@ -92,7 +92,7 @@ def test_shift_enter_starts_a_new_line(qtbot):
 
 
 def test_note_box_grows_with_lines_up_to_a_limit(qtbot):
-    from shade.ui.hint_view import NOTE_MAX_LINES
+    from shade.ui.note_edit import NOTE_MAX_LINES
 
     for compact in (False, True):
         v, _ = _view(qtbot, compact)
