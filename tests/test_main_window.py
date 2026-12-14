@@ -8,6 +8,9 @@ from shade.ui.main_window import MainWindow
 GW_OWNER = 4
 GWL_EXSTYLE = -20
 WS_EX_APPWINDOW = 0x00040000
+WS_EX_TOPMOST = 0x00000008
+GW_HWNDNEXT = 2
+DWMWA_CLOAKED = 14
 
 
 def test_window_has_program_icon(qtbot):
@@ -59,10 +62,20 @@ def test_restore_after_minimize_brings_window_to_front(qtbot):
     w.bring_to_front()
     qtbot.waitUntil(lambda: w.isVisible(), timeout=2000)
     assert not user32.IsIconic(hwnd)
-    # Visible on top: the window under its own centre is this window.
-    rect = ctypes.wintypes.RECT()
-    user32.GetWindowRect(hwnd, ctypes.byref(rect))
-    center = ctypes.wintypes.POINT((rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2)
-    user32.WindowFromPoint.argtypes = [ctypes.wintypes.POINT]
-    top = user32.GetAncestor(user32.WindowFromPoint(center), 2)  # GA_ROOT
-    assert top == hwnd
+    # On top of the normal windows: only always-on-top ones (other apps', say) may be above it.
+    assert _visible_windows_above(hwnd, user32) == []
+
+
+def _visible_windows_above(hwnd, user32):
+    """Shown, uncloaked windows above `hwnd` in the z-order that are not always-on-top."""
+    dwm = ctypes.windll.dwmapi
+    above = []
+    w = user32.GetTopWindow(None)
+    while w and w != hwnd:
+        cloaked = ctypes.c_int(0)
+        dwm.DwmGetWindowAttribute(w, DWMWA_CLOAKED, ctypes.byref(cloaked), ctypes.sizeof(cloaked))
+        topmost = user32.GetWindowLongW(w, GWL_EXSTYLE) & WS_EX_TOPMOST
+        if user32.IsWindowVisible(w) and not cloaked.value and not topmost:
+            above.append(w)
+        w = user32.GetWindow(w, GW_HWNDNEXT)
+    return above
