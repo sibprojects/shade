@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Callable
 
 from shade.cost import CostMeter
 from shade.detect import Detector
@@ -50,8 +50,7 @@ RECAP_TASK = (
 QUICK_ACTIONS: dict[str, tuple[str, str, bool]] = {
     "shorter": (
         "Shorter",
-        "Rewrite your last answer much shorter: 1-2 sentences I can say right away. "
-        "No bullet points, no code.",
+        "Rewrite your last answer much shorter: 1-2 sentences I can say right away. No bullet points, no code.",
         True,
     ),
     "more": (
@@ -67,8 +66,7 @@ QUICK_ACTIONS: dict[str, tuple[str, str, bool]] = {
     ),
     "followups": (
         "Questions to ask",
-        "Suggest 3 short, smart questions I can ask the other side now, based on the conversation. "
-        "One line each.",
+        "Suggest 3 short, smart questions I can ask the other side now, based on the conversation. One line each.",
         False,
     ),
 }
@@ -249,7 +247,9 @@ class Engine:
             previous = list(self._exchanges[-MAX_PREVIOUS:])
             run = _Run(HintRequest(self._next_id, trigger, question, context, image, previous, label))
             run.thread = threading.Thread(
-                target=self._guard, args=(self._run_hint, run), daemon=True,
+                target=self._guard,
+                args=(self._run_hint, run),
+                daemon=True,
                 name=f"hint-{self._next_id}",
             )
             self._current = run
@@ -261,9 +261,7 @@ class Engine:
         req = run.req
         parts: list[str] = []
         try:
-            stream = self.provider.stream_answer(
-                self.system, build_user_text(req), req.image_png, run.cancel
-            )
+            stream = self.provider.stream_answer(self.system, build_user_text(req), req.image_png, run.cancel)
             for text in stream:
                 if run.cancel.is_set():
                     break

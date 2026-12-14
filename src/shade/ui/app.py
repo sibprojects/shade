@@ -41,8 +41,7 @@ CAPTURE_WARNING = "Warning: window may be visible in screen sharing."
 VRAM_WARNING = "GPU memory almost full — hints may lag."
 NEXT_SESSION = "Applies to the next session."
 AUTO_BLOCKED = (
-    "Auto hints are off for Claude Code (subscription): ask with the hotkey, "
-    "or turn them on in Settings → Model."
+    "Auto hints are off for Claude Code (subscription): ask with the hotkey, or turn them on in Settings → Model."
 )
 
 
@@ -400,8 +399,18 @@ class ShadeApp(QObject):
             self.set_display_mode(new.display_mode)
         # Provider, models and audio apply to the next session.
         session_keys = (
-            "provider", "claude_model", "claude_effort", "claude_detector_model", "presets", "fallback_provider",
-            "mic_device", "mic_gain", "loopback_device", "vad_silence_ms", "context_seconds", "prices",
+            "provider",
+            "claude_model",
+            "claude_effort",
+            "claude_detector_model",
+            "presets",
+            "fallback_provider",
+            "mic_device",
+            "mic_gain",
+            "loopback_device",
+            "vad_silence_ms",
+            "context_seconds",
+            "prices",
             "stt_model",
         )
         if self.session and any(getattr(old, k) != getattr(new, k) for k in session_keys):
@@ -411,9 +420,7 @@ class ShadeApp(QObject):
 
     def create_profile(self) -> None:
         """Write a profile from a CV and a job description with the answer model."""
-        dialog = ProfileDialog(
-            lambda: make_provider_or_unavailable(self.settings)[0], Path(self.settings.profiles_dir)
-        )
+        dialog = ProfileDialog(lambda: make_provider_or_unavailable(self.settings)[0], Path(self.settings.profiles_dir))
         dialog.saved.connect(lambda path: self.notify(f"Profile saved: {path.stem}. Start it from Start session."))
         dialog.exec()
 

@@ -31,8 +31,14 @@ from shade.llm.claude_code import find_claude
 
 CC_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
 STORE_FIELDS = (
-    "claude_model", "claude_detector_model", "claude_effort",
-    "cc_model", "cc_detector_model", "cc_effort", "cc_path", "cc_auto",
+    "claude_model",
+    "claude_detector_model",
+    "claude_effort",
+    "cc_model",
+    "cc_detector_model",
+    "cc_effort",
+    "cc_path",
+    "cc_auto",
 )
 
 

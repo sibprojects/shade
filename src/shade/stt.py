@@ -5,7 +5,7 @@ from __future__ import annotations
 import queue
 import re
 import threading
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 
@@ -49,7 +49,7 @@ def build_stt_prompt(profile_text: str, recent: list[Utterance]) -> str | None:
     """Context for the speech model: the call topic from the profile plus the
     last two lines of the conversation. Helps with names and domain terms."""
     topic = _call_topic(profile_text)[: MAX_PROMPT_CHARS // 2]
-    tail = " ".join(u.text for u in recent[-2:])[-(MAX_PROMPT_CHARS // 2 - 1):]
+    tail = " ".join(u.text for u in recent[-2:])[-(MAX_PROMPT_CHARS // 2 - 1) :]
     prompt = " ".join(p for p in (topic, tail) if p).strip()
     return prompt or None
 

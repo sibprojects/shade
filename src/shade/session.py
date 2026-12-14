@@ -29,8 +29,8 @@ class SessionWriter:
         self._lock = threading.Lock()
         self._last_source: str | None = None
         when = f"{started:%Y-%m-%d %H:%M}"
-        self._transcript = open(self.dir / "transcript.md", "a", encoding="utf-8")
-        self._hints = open(self.dir / "hints.md", "a", encoding="utf-8")
+        self._transcript = open(self.dir / "transcript.md", "a", encoding="utf-8")  # noqa: SIM115 (open until close())
+        self._hints = open(self.dir / "hints.md", "a", encoding="utf-8")  # noqa: SIM115
         self._write(self._transcript, f"# Transcript — {profile_name} — {when}\n\n")
         self._write(self._hints, f"# Hints — {profile_name} — {when}\n\n")
 

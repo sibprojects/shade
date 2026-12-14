@@ -18,11 +18,7 @@ class CostMeter:
         if not price:
             return 0.0
         p_in, p_out = price
-        cost = (
-            usage.input_tokens * p_in
-            + usage.output_tokens * p_out
-            + usage.cache_read_tokens * 0.1 * p_in
-        ) / 1e6
+        cost = (usage.input_tokens * p_in + usage.output_tokens * p_out + usage.cache_read_tokens * 0.1 * p_in) / 1e6
         with self._lock:
             self._total += cost
         return cost

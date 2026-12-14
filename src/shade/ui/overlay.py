@@ -16,11 +16,7 @@ from shade.ui.hint_view import HintView
 from shade.ui.theme import overlay_stylesheet
 from shade.ui.ui_state import ui_state
 
-BASE_FLAGS = (
-    Qt.WindowType.FramelessWindowHint
-    | Qt.WindowType.WindowStaysOnTopHint
-    | Qt.WindowType.Tool
-)
+BASE_FLAGS = Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool
 RESIZE_MARGIN = 6  # px of frame around the content that resizes the overlay
 CORNER_EXTENT = 16  # px along an edge near a corner that grab the corner
 DEFAULT_SIZE = QSize(560, 470)

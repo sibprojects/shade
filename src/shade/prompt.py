@@ -47,7 +47,7 @@ def build_detect_text(recent: list[Utterance], latest: Utterance) -> str:
 
 def parse_detection(text: str) -> str | None:
     t = text.strip()
-    if not t[:4].upper() == "ASK:":
+    if t[:4].upper() != "ASK:":
         return None
     rest = t[4:].strip()
     return rest or None

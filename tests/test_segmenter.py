@@ -22,9 +22,7 @@ def scripted_prob(speech_ranges):
 
 def run(speech_ranges, total_s, block=CHUNK, **kw):
     out = []
-    seg = Segmenter(
-        "them", scripted_prob(speech_ranges), lambda *a: out.append(a), **kw
-    )
+    seg = Segmenter("them", scripted_prob(speech_ranges), lambda *a: out.append(a), **kw)
     samples = np.zeros(int(total_s * RATE), dtype=np.float32)
     for i in range(0, len(samples), block):
         seg.feed(samples[i : i + block], i / RATE)

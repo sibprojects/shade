@@ -28,8 +28,7 @@ def test_heading_ending_with_hash_keeps_it():
 
 def test_lists_get_dashes_numbers_nesting_and_checkboxes():
     md = "* one\n+ two\n  - nested **bold**\n\n1. first\n2. second\n\n- [x] done\n- [ ] todo"
-    assert markdown_to_plain(md) == (
-        "- one\n\n- two\n  - nested bold\n\n1. first\n2. second\n\n- [x] done\n- [ ] todo")
+    assert markdown_to_plain(md) == ("- one\n\n- two\n  - nested bold\n\n1. first\n2. second\n\n- [x] done\n- [ ] todo")
 
 
 def test_code_blocks_keep_their_text_as_is():

@@ -114,7 +114,9 @@ def test_start_notes_reports_done_and_closes_provider(session_dir):
 
 def test_start_notes_reports_errors(session_dir):
     done, failed = [], []
-    t = start_notes(lambda: Fake([], error=ProviderError("Claude Code: usage limit.")), session_dir, done.append, failed.append)
+    t = start_notes(
+        lambda: Fake([], error=ProviderError("Claude Code: usage limit.")), session_dir, done.append, failed.append
+    )
     t.join(5)
     assert done == []
     assert failed == ["Call notes failed: Claude Code: usage limit."]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import threading
-from typing import Iterator
+from collections.abc import Iterator
 
 import openai
 
@@ -79,9 +79,7 @@ class OpenAIProvider:
             )
             for ch in chunks:
                 if ch.usage:
-                    self.last_usage = Usage(
-                        ch.usage.prompt_tokens or 0, ch.usage.completion_tokens or 0
-                    )
+                    self.last_usage = Usage(ch.usage.prompt_tokens or 0, ch.usage.completion_tokens or 0)
                 if ch.choices and ch.choices[0].delta.content:
                     yield ch.choices[0].delta.content
                     if cancel.is_set():

@@ -52,9 +52,7 @@ class Session:
             self.engine.on_utterance,
             on_error=status,
             # The call topic and the last lines help the speech model with terms.
-            prompt_fn=lambda: build_stt_prompt(
-                profile_text, [u for u in transcript.all() if u.source != "note"][-2:]
-            ),
+            prompt_fn=lambda: build_stt_prompt(profile_text, [u for u in transcript.all() if u.source != "note"][-2:]),
         )
         self.sources = []
         for name, cls, device in (

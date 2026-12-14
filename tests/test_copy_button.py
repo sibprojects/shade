@@ -65,7 +65,7 @@ def test_button_says_copied(qtbot):
         answer(v, 1, "x")
         qtbot.mouseClick(v.copy_button, Qt.MouseButton.LeftButton)
         assert v.copy_button.text() == "Copied"
-        qtbot.waitUntil(lambda: v.copy_button.text() == "Copy", timeout=3000)
+        qtbot.waitUntil(lambda v=v: v.copy_button.text() == "Copy", timeout=3000)
 
 
 def _center(v, w):
@@ -118,5 +118,5 @@ def test_angle_brackets_show_in_the_answer_and_history(qtbot):
 
 def test_escaped_pipe_in_table_code_shows_without_backslash(qtbot):
     for v in views(qtbot):
-        answer(v, 1, "| op | ex |\n|---|---|\n| or | `a\|b` |")
-        assert "a|b" in v._current.toPlainText() and "a\|b" not in v._current.toPlainText()
+        answer(v, 1, "| op | ex |\n|---|---|\n| or | `a\\|b` |")
+        assert "a|b" in v._current.toPlainText() and r"a\|b" not in v._current.toPlainText()

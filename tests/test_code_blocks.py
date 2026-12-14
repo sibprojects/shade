@@ -2,8 +2,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 
 from shade.config import Settings, load_settings
-from shade.ui.hint_view import HintView
 from shade.models import HintDelta, HintStarted
+from shade.ui.hint_view import HintView
 
 ANSWER = (
     "I'd use a set.\n\n"

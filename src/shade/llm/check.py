@@ -1,4 +1,4 @@
-""""Test connection" for OpenAI-compatible services (Ollama, LM Studio, clouds)."""
+""" "Test connection" for OpenAI-compatible services (Ollama, LM Studio, clouds)."""
 
 from __future__ import annotations
 

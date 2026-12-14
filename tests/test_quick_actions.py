@@ -1,12 +1,12 @@
 """Quick actions on the last answer: shorter, more detail, code, questions to ask."""
 
-from test_engine import FakeProvider, make_engine  # noqa: F401  (fixture)
-
 from shade.config import DEFAULT_HOTKEYS
 from shade.engine import QUICK_ACTIONS
 from shade.models import HintStarted, Status, Utterance
 from shade.ui.hotkeys import ACTIONS
 from shade.ui.settings_dialog import HOTKEY_LABELS
+
+from engine_fakes import FakeProvider
 
 
 def _answer_first(engine):

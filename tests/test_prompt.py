@@ -38,9 +38,7 @@ def test_build_user_text_has_context_and_question():
 
 def test_screenshot_without_question_uses_default_task():
     req = HintRequest(2, "screenshot", "", [], b"png")
-    assert build_user_text(req).endswith(
-        "Answer this now:\nSolve or answer the task shown in the screenshot."
-    )
+    assert build_user_text(req).endswith("Answer this now:\nSolve or answer the task shown in the screenshot.")
 
 
 def test_build_detect_text():
@@ -53,4 +51,5 @@ def test_build_detect_text():
 
 def test_answers_label_code_with_its_language():
     from shade.prompt import ANSWER_RULES
+
     assert "```python" in ANSWER_RULES and "language" in ANSWER_RULES

@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 
 from shade.audio.resample import TARGET_RATE, Resampler
 
 OnAudio = Callable[[np.ndarray, float], None]
+
 
 def level_percent(peak: float) -> int:
     """Peak amplitude -> 0..100 on a -60..0 dBFS scale (for a level meter)."""
@@ -34,9 +35,7 @@ def list_devices() -> dict[str, list[str]]:
     try:
         import sounddevice as sd
 
-        result["mic"] = sorted(
-            {d["name"] for d in sd.query_devices() if d["max_input_channels"] > 0}
-        )
+        result["mic"] = sorted({d["name"] for d in sd.query_devices() if d["max_input_channels"] > 0})
     except Exception:
         pass
     try:
@@ -151,8 +150,12 @@ class MicSource(_Source):
                 self._deliver(indata[:, 0].copy(), rate)
 
             self._stream = sd.InputStream(
-                device=self.device, channels=1, samplerate=rate, dtype="float32",
-                blocksize=int(rate * 0.05), callback=callback,
+                device=self.device,
+                channels=1,
+                samplerate=rate,
+                dtype="float32",
+                blocksize=int(rate * 0.05),
+                callback=callback,
             )
             self._stream.start()
         except Exception as e:
@@ -205,8 +208,12 @@ class LoopbackSource(_Source):
                 return (None, pyaudio.paContinue)
 
             self._stream = self._pa.open(
-                format=pyaudio.paFloat32, channels=channels, rate=rate, input=True,
-                input_device_index=dev["index"], frames_per_buffer=int(rate * 0.05),
+                format=pyaudio.paFloat32,
+                channels=channels,
+                rate=rate,
+                input=True,
+                input_device_index=dev["index"],
+                frames_per_buffer=int(rate * 0.05),
                 stream_callback=callback,
             )
             self._stream.start_stream()

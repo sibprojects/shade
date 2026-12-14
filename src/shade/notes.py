@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from shade.llm.base import Provider
 
@@ -55,8 +55,10 @@ def build_notes_request(session_dir: Path) -> str:
     hints_path = d / "hints.md"
     hints = hints_path.read_text(encoding="utf-8", errors="replace") if hints_path.is_file() else ""
     return (
-        "Transcript:\n" + _tail(transcript.strip(), MAX_TRANSCRIPT_CHARS)
-        + "\n\nHints shown to me during the call:\n" + (_tail(hints.strip(), MAX_HINTS_CHARS) or "(none)")
+        "Transcript:\n"
+        + _tail(transcript.strip(), MAX_TRANSCRIPT_CHARS)
+        + "\n\nHints shown to me during the call:\n"
+        + (_tail(hints.strip(), MAX_HINTS_CHARS) or "(none)")
         + "\n\nWrite the call notes now."
     )
 

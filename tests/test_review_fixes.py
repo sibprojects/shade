@@ -21,7 +21,6 @@ from shade.session import SessionWriter
 from shade.stt import SttWorker
 from shade.transcript import Transcript
 
-
 # ---- 1. missing Anthropic credentials ------------------------------------
 
 
@@ -78,9 +77,15 @@ def _engine(tmp_path, provider, detector=None, now=100.0):
     events = []
     writer = SessionWriter(tmp_path, "T", datetime(2026, 11, 9, 10, 0))
     eng = Engine(
-        provider=provider, detector=detector or AlwaysAsk(), transcript=Transcript(),
-        writer=writer, cost=CostMeter({}), profile_text="p", context_seconds=180,
-        on_event=events.append, clock=lambda: now,
+        provider=provider,
+        detector=detector or AlwaysAsk(),
+        transcript=Transcript(),
+        writer=writer,
+        cost=CostMeter({}),
+        profile_text="p",
+        context_seconds=180,
+        on_event=events.append,
+        clock=lambda: now,
     )
     return eng, events, writer
 
@@ -131,8 +136,8 @@ def test_clients_built_with_short_timeouts(monkeypatch):
 
     monkeypatch.setattr("shade.llm.claude.anthropic.Anthropic", FakeAnthropic)
     monkeypatch.setattr("shade.llm.openai_compat.openai.OpenAI", FakeOpenAI)
-    ClaudeProvider("m", "d", "low").client
-    OpenAIProvider("m", "d", base_url="http://x/v1", api_key="k").client
+    _ = ClaudeProvider("m", "d", "low").client  # the client is built on first use
+    _ = OpenAIProvider("m", "d", base_url="http://x/v1", api_key="k").client
     for kw in seen.values():
         assert kw["timeout"] <= 30
         assert kw["max_retries"] <= 1

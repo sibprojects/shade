@@ -13,12 +13,12 @@ def _writer(tmp_path):
 def test_creates_dir_and_headers(tmp_path):
     w = _writer(tmp_path)
     assert w.dir == tmp_path / "2026-11-09_14-05_job-interview"
-    assert (w.dir / "transcript.md").read_text(encoding="utf-8").startswith(
-        "# Transcript — Job Interview — 2026-11-09 14:05\n\n"
+    assert (
+        (w.dir / "transcript.md")
+        .read_text(encoding="utf-8")
+        .startswith("# Transcript — Job Interview — 2026-11-09 14:05\n\n")
     )
-    assert (w.dir / "hints.md").read_text(encoding="utf-8").startswith(
-        "# Hints — Job Interview — 2026-11-09 14:05\n\n"
-    )
+    assert (w.dir / "hints.md").read_text(encoding="utf-8").startswith("# Hints — Job Interview — 2026-11-09 14:05\n\n")
     w.close()
 
 

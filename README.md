@@ -395,6 +395,8 @@ Time to first token for each provider will be added after real calls.
 - **Tests:** `uv run pytest`. The core (transcript, segmenter, detector,
   engine, providers, session files) is tested with fakes; UI widgets with
   pytest-qt. Audio, GPU, hotkeys and screen capture get scripted manual checks.
+- **Lint and format:** `uv run ruff check` and `uv run ruff format` (settings
+  in `pyproject.toml`).
 - **Docs:** [design](docs/superpowers/specs/2026-11-09-shade-design.md) ·
   [implementation plan](docs/superpowers/plans/2026-11-09-shade.md)
 

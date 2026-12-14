@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import threading
-from typing import Iterator
+from collections.abc import Iterator
 
 import anthropic
 
@@ -58,9 +58,7 @@ class ClaudeProvider:
         content: list[dict] = []
         if image_png:
             data = base64.b64encode(image_png).decode("ascii")
-            content.append(
-                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}}
-            )
+            content.append({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": data}})
         content.append({"type": "text", "text": user_text})
         kwargs = dict(
             model=self.model,
@@ -72,9 +70,7 @@ class ClaudeProvider:
         self.last_usage = Usage()
         try:
             if self.model in FALLBACK_MODELS:
-                manager = self.client.beta.messages.stream(
-                    **kwargs, betas=[FALLBACK_BETA], fallbacks="default"
-                )
+                manager = self.client.beta.messages.stream(**kwargs, betas=[FALLBACK_BETA], fallbacks="default")
             else:
                 manager = self.client.messages.stream(**kwargs)
             with manager as stream:

@@ -25,7 +25,11 @@ def test_default_speech_model_is_turbo():
 
 
 def test_prompt_has_call_topic_and_recent_lines():
-    recent = [Utterance("them", "Let's start.", 0, 1), Utterance("me", "Sure.", 1, 2), Utterance("them", "Integrate x squared.", 3, 4)]
+    recent = [
+        Utterance("them", "Let's start.", 0, 1),
+        Utterance("me", "Sure.", 1, 2),
+        Utterance("them", "Integrate x squared.", 3, 4),
+    ]
     p = build_stt_prompt(PROFILE, recent)
     assert "derivatives, integrals, probability" in p
     assert p.endswith("Sure. Integrate x squared.")

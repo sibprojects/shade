@@ -121,9 +121,7 @@ def test_claude_refusal_raises():
 
 
 def test_claude_auth_error_maps():
-    err = anthropic.AuthenticationError(
-        "bad key", response=httpx.Response(401, request=REQ), body=None
-    )
+    err = anthropic.AuthenticationError("bad key", response=httpx.Response(401, request=REQ), body=None)
     p = claude(fake_anthropic(error=err))
     with pytest.raises(ProviderError) as e:
         list(p.stream_answer("sys", "user", None, threading.Event()))
@@ -180,9 +178,7 @@ def test_openai_stream_and_usage():
 
 def test_local_connect_error_message():
     client, _ = fake_openai(error=openai.APIConnectionError(request=REQ))
-    p = OpenAIProvider(
-        "m", "m", base_url="http://localhost:11434/v1", label="Local model", client=client
-    )
+    p = OpenAIProvider("m", "m", base_url="http://localhost:11434/v1", label="Local model", client=client)
     with pytest.raises(ProviderError) as e:
         list(p.stream_answer("sys", "user", None, threading.Event()))
     assert str(e.value) == "Local model: cannot connect to http://localhost:11434/v1."
