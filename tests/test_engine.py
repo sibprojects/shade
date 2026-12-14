@@ -1,11 +1,8 @@
 import threading
 import time
-from datetime import datetime
 
 import pytest
 
-from shade.cost import CostMeter
-from shade.engine import Engine
 from shade.llm.base import ProviderError
 from shade.models import (
     HintDelta,
@@ -13,83 +10,11 @@ from shade.models import (
     HintError,
     HintStarted,
     Status,
-    Usage,
     Utterance,
     UtteranceAdded,
 )
-from shade.session import SessionWriter
-from shade.transcript import Transcript
 
-
-class FakeProvider:
-    """Each call to stream_answer consumes the next script entry.
-
-    A script entry is a list of chunks; a chunk may be a threading.Event, which
-    makes the stream wait for it (to simulate a slow stream), or an Exception,
-    which is raised.
-    """
-
-    model = "fake-model"
-    detector_model = "fake-model"
-
-    def __init__(self, scripts, supports_images=True):
-        self.scripts = list(scripts)
-        self.supports_images = supports_images
-        self.last_usage = Usage()
-        self.user_texts = []
-
-    def stream_answer(self, system, user_text, image_png, cancel):
-        self.user_texts.append(user_text)
-        script = self.scripts.pop(0)
-        for item in script:
-            if isinstance(item, threading.Event):
-                item.wait(5)
-                continue
-            if isinstance(item, Exception):
-                raise item
-            yield item
-            if cancel.is_set():
-                return
-        self.last_usage = Usage(100, 10)
-
-    def detect(self, system, user_text):
-        return "NONE"
-
-
-class FakeDetector:
-    def __init__(self, answer="How do you test it?"):
-        self.answer = answer
-        self.calls = 0
-
-    def check(self, latest, recent):
-        self.calls += 1
-        return self.answer if latest.source == "them" else None
-
-
-@pytest.fixture
-def make_engine(tmp_path):
-    engines = []
-
-    def _make(provider, detector=None, now=100.0):
-        events = []
-        writer = SessionWriter(tmp_path, "Test", datetime(2026, 11, 9, 10, 0))
-        engine = Engine(
-            provider=provider,
-            detector=detector or FakeDetector(),
-            transcript=Transcript(),
-            writer=writer,
-            cost=CostMeter({"fake-model": [1.0, 2.0]}),
-            profile_text="I am a tester.",
-            context_seconds=180,
-            on_event=events.append,
-            clock=lambda: now,
-        )
-        engines.append(engine)
-        return engine, events, writer
-
-    yield _make
-    for e in engines:
-        e.stop()
+from engine_fakes import FakeDetector, FakeProvider
 
 
 def wait_for(pred, timeout=5.0):

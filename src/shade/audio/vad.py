@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import faster_whisper
 import numpy as np
 import onnxruntime
-
-import faster_whisper
 
 CHUNK = 512
 CONTEXT = 64
@@ -22,9 +21,7 @@ class SileroVad:
         opts.inter_op_num_threads = 1
         opts.intra_op_num_threads = 1
         opts.log_severity_level = 4
-        self._session = onnxruntime.InferenceSession(
-            str(path), providers=["CPUExecutionProvider"], sess_options=opts
-        )
+        self._session = onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"], sess_options=opts)
         self.reset()
 
     def reset(self) -> None:
@@ -35,8 +32,6 @@ class SileroVad:
     def __call__(self, chunk: np.ndarray) -> float:
         chunk = np.asarray(chunk, dtype=np.float32)
         x = np.concatenate([self._context, chunk])[None, :]
-        out, self._h, self._c = self._session.run(
-            None, {"input": x, "h": self._h, "c": self._c}
-        )
+        out, self._h, self._c = self._session.run(None, {"input": x, "h": self._h, "c": self._c})
         self._context = chunk[-CONTEXT:]
         return float(np.asarray(out).reshape(-1)[0])

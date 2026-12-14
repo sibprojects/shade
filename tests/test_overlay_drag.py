@@ -34,7 +34,9 @@ def test_ctrl_drag_on_the_transcript_moves_the_overlay(qtbot):
 
 def test_plain_click_does_not_move(qtbot):
     o, moves = _overlay(qtbot)
-    qtbot.mousePress(o.view._current.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(50, 50))
+    qtbot.mousePress(
+        o.view._current.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(50, 50)
+    )
     assert moves == []
 
 
@@ -87,8 +89,14 @@ def _press_move_release(qtbot, widget, start, end):
     from PySide6.QtWidgets import QApplication
 
     def send(kind, pos, buttons):
-        ev = QMouseEvent(kind, QPointF(pos), QPointF(widget.mapToGlobal(pos)), Qt.MouseButton.LeftButton,
-                         buttons, Qt.KeyboardModifier.NoModifier)
+        ev = QMouseEvent(
+            kind,
+            QPointF(pos),
+            QPointF(widget.mapToGlobal(pos)),
+            Qt.MouseButton.LeftButton,
+            buttons,
+            Qt.KeyboardModifier.NoModifier,
+        )
         QApplication.sendEvent(widget, ev)
 
     send(QEvent.Type.MouseButtonPress, start, Qt.MouseButton.LeftButton)

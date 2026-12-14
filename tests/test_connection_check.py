@@ -7,10 +7,15 @@ from shade.llm.check import check_connection
 
 class _Models(BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
-        body = json.dumps({"object": "list", "data": [
-            {"id": "gemma3:12b", "object": "model", "created": 0, "owned_by": "x"},
-            {"id": "gpt-oss:20b", "object": "model", "created": 0, "owned_by": "x"},
-        ]}).encode()
+        body = json.dumps(
+            {
+                "object": "list",
+                "data": [
+                    {"id": "gemma3:12b", "object": "model", "created": 0, "owned_by": "x"},
+                    {"id": "gpt-oss:20b", "object": "model", "created": 0, "owned_by": "x"},
+                ],
+            }
+        ).encode()
         self.send_response(200 if self.path == "/v1/models" else 404)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
@@ -35,6 +40,7 @@ def test_check_lists_models_and_finds_the_chosen_one():
 
 def test_check_reports_unreachable_server_quickly():
     import time
+
     t = time.monotonic()
     ok, msg = check_connection("http://127.0.0.1:9/v1", "local", "m", timeout=2)
     assert not ok and "Cannot connect" in msg

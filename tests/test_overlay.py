@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 from PySide6.QtCore import QPoint, QSize, Qt
 
 from shade.config import Settings
@@ -59,6 +61,7 @@ def test_frame_is_never_fully_transparent(qtbot):
     o.show()
     img = o.grab().toImage()
     from PySide6.QtGui import QColor
+
     for x, y in ((0, 0), (img.width() - 1, img.height() - 1), (img.width() - 1, 0)):
         assert QColor.fromRgba(img.pixel(x, y)).alpha() > 0
 
@@ -70,13 +73,14 @@ def test_overlay_blocks_are_2px_apart(qtbot):
     o.show()
     qtbot.waitExposed(o)
     widgets = [o.view._error, o.view._current, o.view._transcript, o.view.note, o.view._status]
+
     def top(w):
         return w.mapTo(o.view, w.rect().topLeft()).y()
 
     def bottom(w):
         return w.mapTo(o.view, w.rect().bottomLeft()).y()
 
-    for upper, lower in zip(widgets, widgets[1:]):
+    for upper, lower in pairwise(widgets):
         gap = top(lower) - bottom(upper) - 1
         # The hint/transcript border is 1 px (a splitter); the other blocks are 2 px apart.
         expected = 1 if (upper, lower) == (o.view._current, o.view._transcript) else 2

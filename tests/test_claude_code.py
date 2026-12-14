@@ -22,7 +22,7 @@ def cc():
 
 def _answer(p, text="Q?", image=None, cancel=None):
     out = "".join(p.stream_answer("SYS", text, image, cancel or threading.Event()))
-    return out, json.loads(out[out.index("{"):])
+    return out, json.loads(out[out.index("{") :])
 
 
 def test_streams_answer_and_usage(cc):
@@ -88,7 +88,7 @@ def test_cancel_stops_the_stream(cc):
 
 def test_detect_uses_the_detector_model(cc):
     text = cc.detect("DSYS", "is this a question?")
-    assert json.loads(text[text.index("{"):])["model"] == "claude-haiku-5-5"
+    assert json.loads(text[text.index("{") :])["model"] == "claude-haiku-5-5"
 
 
 def test_factory_reports_missing_claude_code():

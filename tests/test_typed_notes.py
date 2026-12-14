@@ -1,12 +1,13 @@
 """Typed notes to the AI during the call: Enter asks now, Ctrl+Enter only adds to the context."""
 
 from PySide6.QtCore import Qt
-from test_engine import FakeDetector, FakeProvider, make_engine  # noqa: F401  (fixture)
 
 from shade.models import HintStarted, Utterance, UtteranceAdded
 from shade.prompt import ANSWER_RULES
 from shade.transcript import format_lines
 from shade.ui.hint_view import HintView
+
+from engine_fakes import FakeDetector, FakeProvider
 
 
 def test_note_asks_now_and_lands_in_transcript(make_engine):
@@ -101,7 +102,7 @@ def test_note_box_grows_with_lines_up_to_a_limit(qtbot):
         qtbot.waitExposed(v)
         one = v.note.height()
         qtbot.keyClick(v.note, Qt.Key.Key_Return, Qt.KeyboardModifier.ShiftModifier)
-        qtbot.waitUntil(lambda: v.note.height() > one)
+        qtbot.waitUntil(lambda v=v, one=one: v.note.height() > one)
         two = v.note.height()
         for _ in range(NOTE_MAX_LINES + 3):
             qtbot.keyClick(v.note, Qt.Key.Key_Return, Qt.KeyboardModifier.ShiftModifier)
@@ -109,4 +110,4 @@ def test_note_box_grows_with_lines_up_to_a_limit(qtbot):
         top = v.note.height()
         assert top <= one + (two - one) * (NOTE_MAX_LINES - 1) + 2
         v.note.clear()
-        qtbot.waitUntil(lambda: v.note.height() == one)
+        qtbot.waitUntil(lambda v=v, one=one: v.note.height() == one)

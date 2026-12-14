@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from shade.llm.base import Provider, ProviderError
 from shade.models import Utterance

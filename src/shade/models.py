@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Union
+from typing import Literal
 
 Source = Literal["me", "them", "note"]  # note: typed by the user to the AI
 Trigger = Literal["auto", "hotkey", "screenshot", "action", "recap", "typed"]
@@ -74,4 +74,4 @@ class Status:
     message: str
 
 
-Event = Union[UtteranceAdded, HintStarted, HintDelta, HintDone, HintError, Status]
+Event = UtteranceAdded | HintStarted | HintDelta | HintDone | HintError | Status

@@ -1,12 +1,12 @@
 """Recap: what did I miss in the last few minutes."""
 
-from test_engine import FakeProvider, make_engine  # noqa: F401  (fixture)
-
 from shade.config import DEFAULT_HOTKEYS
 from shade.engine import RECAP_SECONDS, RECAP_TASK
 from shade.models import HintStarted, Status, Utterance
 from shade.ui.hotkeys import ACTIONS
 from shade.ui.settings_dialog import HOTKEY_LABELS
+
+from engine_fakes import FakeProvider
 
 
 def test_recap_covers_last_minutes_not_just_context(make_engine):
@@ -15,7 +15,9 @@ def test_recap_covers_last_minutes_not_just_context(make_engine):
     engine.set_auto(False)
     engine.transcript.add(Utterance("them", "too old for a recap", 10, 12))
     # Older than context_seconds (180 s) but within the recap window.
-    engine.transcript.add(Utterance("them", "We use Redis for sessions.", 400 - RECAP_SECONDS + 20, 400 - RECAP_SECONDS + 25))
+    engine.transcript.add(
+        Utterance("them", "We use Redis for sessions.", 400 - RECAP_SECONDS + 20, 400 - RECAP_SECONDS + 25)
+    )
     engine.transcript.add(Utterance("me", "Makes sense.", 390, 391))
     engine.recap()
     assert engine.wait_idle(5)

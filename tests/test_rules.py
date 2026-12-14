@@ -71,6 +71,7 @@ def test_rule_detector_ignores_own_speech_and_short_lines():
 
 def test_subscription_finds_questions_by_rules_and_allows_auto_by_default():
     from shade.config import Settings, auto_allowed, detection_by_rules
+
     assert detection_by_rules(Settings(provider="claude_code"))
     assert not detection_by_rules(Settings())
     assert not detection_by_rules(Settings(provider="openai"))

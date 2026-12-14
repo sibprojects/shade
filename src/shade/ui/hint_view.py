@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from shade.engine import QUICK_ACTIONS
 from shade.models import (
     Event,
     HintDelta,
@@ -25,7 +26,6 @@ from shade.models import (
     Status,
     UtteranceAdded,
 )
-from shade.engine import QUICK_ACTIONS
 from shade.transcript import joins, line_start
 from shade.ui.code_style import style_code_blocks
 from shade.ui.note_edit import NoteEdit

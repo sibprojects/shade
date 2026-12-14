@@ -11,13 +11,19 @@ import re
 from collections.abc import Iterator
 from itertools import groupby
 
-from PySide6.QtGui import (QTextBlock, QTextBlockFormat, QTextCursor, QTextDocument, QTextFormat, QTextFragment,
-                           QTextListFormat)
+from PySide6.QtGui import (
+    QTextBlock,
+    QTextBlockFormat,
+    QTextCursor,
+    QTextDocument,
+    QTextFormat,
+    QTextFragment,
+    QTextListFormat,
+)
 
 # GitHub Markdown without raw HTML: answers often say List<String> or <T> outside
 # backticks, and as HTML those (and all text after them) would vanish.
-MARKDOWN_FEATURES = (QTextDocument.MarkdownFeature.MarkdownDialectGitHub
-                     | QTextDocument.MarkdownFeature.MarkdownNoHTML)
+MARKDOWN_FEATURES = QTextDocument.MarkdownFeature.MarkdownDialectGitHub | QTextDocument.MarkdownFeature.MarkdownNoHTML
 
 _BULLETS = {QTextListFormat.Style.ListDisc, QTextListFormat.Style.ListCircle, QTextListFormat.Style.ListSquare}
 _TASKS = {QTextBlockFormat.MarkerType.Checked: "[x] ", QTextBlockFormat.MarkerType.Unchecked: "[ ] "}
@@ -42,7 +48,8 @@ def code_key(block: QTextBlock) -> tuple[str, bool] | None:
     if not fmt.hasProperty(QTextFormat.Property.BlockCodeLanguage):
         return None
     return fmt.stringProperty(QTextFormat.Property.BlockCodeLanguage), fmt.hasProperty(
-        QTextFormat.Property.BlockCodeFence)
+        QTextFormat.Property.BlockCodeFence
+    )
 
 
 def code_runs(doc: QTextDocument) -> list[list[QTextBlock]]:
@@ -106,8 +113,9 @@ def markdown_to_plain(markdown: str) -> str:
         nxt, new_list = block.next(), False
         if (table := QTextCursor(block).currentTable()) is not None:
             kind = None
-            lines = ["\t".join(_cell_text(table.cellAt(r, c)) for c in range(table.columns()))
-                     for r in range(table.rows())]
+            lines = [
+                "\t".join(_cell_text(table.cellAt(r, c)) for c in range(table.columns())) for r in range(table.rows())
+            ]
             nxt = doc.findBlock(table.lastPosition() + 1)
         else:
             text = _inline(block)

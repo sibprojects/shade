@@ -8,20 +8,36 @@ keys with canonical_key() before feeding the HotKey matchers.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QObject, Signal
 from pynput import keyboard
 from pynput.keyboard import Key, KeyCode
+from PySide6.QtCore import QObject, Signal
 
 ACTIONS = (
-    "ask", "screenshot", "toggle_view", "toggle_overlay", "toggle_window", "click_through", "dismiss",
-    "toggle_auto", "shorter", "more", "code", "followups", "recap",
+    "ask",
+    "screenshot",
+    "toggle_view",
+    "toggle_overlay",
+    "toggle_window",
+    "click_through",
+    "dismiss",
+    "toggle_auto",
+    "shorter",
+    "more",
+    "code",
+    "followups",
+    "recap",
 )
 
 _MODIFIERS = {
-    Key.ctrl_l: Key.ctrl, Key.ctrl_r: Key.ctrl,
-    Key.alt_l: Key.alt, Key.alt_r: Key.alt, Key.alt_gr: Key.alt,
-    Key.shift_l: Key.shift, Key.shift_r: Key.shift,
-    Key.cmd_l: Key.cmd, Key.cmd_r: Key.cmd,
+    Key.ctrl_l: Key.ctrl,
+    Key.ctrl_r: Key.ctrl,
+    Key.alt_l: Key.alt,
+    Key.alt_r: Key.alt,
+    Key.alt_gr: Key.alt,
+    Key.shift_l: Key.shift,
+    Key.shift_r: Key.shift,
+    Key.cmd_l: Key.cmd,
+    Key.cmd_r: Key.cmd,
 }
 
 

@@ -75,7 +75,7 @@ def spans(code: str, lexer: Lexer) -> list[tuple[int, int, str]]:
 
 
 def _next_is_call(tokens, i: int) -> bool:
-    for _, text in tokens[i + 1:]:
+    for _, text in tokens[i + 1 :]:
         if text.strip():
             return text.startswith("(")
     return False

@@ -27,12 +27,8 @@ def _preset(label, base_url, model, key_env, supports_images):
 DEFAULT_PRESETS: dict[str, dict] = {
     "openai": _preset("OpenAI", "https://api.openai.com/v1", "gpt-5-mini", "OPENAI_API_KEY", True),
     "grok": _preset("Grok (xAI)", "https://api.x.ai/v1", "grok-4-fast", "XAI_API_KEY", True),
-    "groq": _preset(
-        "Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "GROQ_API_KEY", False
-    ),
-    "deepseek": _preset(
-        "DeepSeek", "https://api.deepseek.com", "deepseek-chat", "DEEPSEEK_API_KEY", False
-    ),
+    "groq": _preset("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", "GROQ_API_KEY", False),
+    "deepseek": _preset("DeepSeek", "https://api.deepseek.com", "deepseek-chat", "DEEPSEEK_API_KEY", False),
     "gemini": _preset(
         "Gemini",
         "https://generativelanguage.googleapis.com/v1beta/openai/",

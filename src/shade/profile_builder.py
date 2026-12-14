@@ -6,8 +6,8 @@ import re
 import threading
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from shade.llm.base import Provider
 from shade.session import slug

@@ -72,6 +72,7 @@ STT_MODELS = (
 
 class SettingsDialog(QDialog):
     applied = Signal(object)  # Settings, emitted by the Apply button
+
     def __init__(
         self,
         settings: Settings,

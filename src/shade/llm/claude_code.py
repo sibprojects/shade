@@ -9,6 +9,7 @@ advance so its start-up time is off the critical path.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import os
 import queue
@@ -17,28 +18,30 @@ import subprocess
 import sys
 import tempfile
 import threading
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 from shade.llm.base import ProviderError
 from shade.models import Usage
 
 ANSWER_TIMEOUT = 60.0  # max wait for the next chunk of an answer
 DETECT_TIMEOUT = 20.0
-NOT_SIGNED_IN = (
-    "Claude Code: not signed in. Run `claude` in a terminal once and sign in with your Claude account."
-)
+NOT_SIGNED_IN = "Claude Code: not signed in. Run `claude` in a terminal once and sign in with your Claude account."
 LIMIT_REACHED = "Claude Code: subscription usage limit reached."
 
 _FLAGS = [
     "-p",
-    "--input-format", "stream-json",
-    "--output-format", "stream-json",
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
     "--verbose",
     "--include-partial-messages",
-    "--tools", "",
+    "--tools",
+    "",
     "--strict-mcp-config",
-    "--setting-sources", "",
+    "--setting-sources",
+    "",
     "--no-session-persistence",
 ]
 
@@ -58,7 +61,8 @@ def _child_env() -> dict[str, str]:
     # Without ANTHROPIC_* the CLI uses the Claude account sign-in, not an API key
     # (a key may be in the environment for the Claude API provider).
     return {
-        k: v for k, v in os.environ.items()
+        k: v
+        for k, v in os.environ.items()
         if not k.startswith("ANTHROPIC_") and k not in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
     }
 
@@ -108,10 +112,8 @@ class _Run:
             line = line.strip()
             if not line:
                 continue
-            try:
+            with contextlib.suppress(json.JSONDecodeError):
                 self.events.put(json.loads(line))
-            except json.JSONDecodeError:
-                pass
         self.events.put(None)
 
     def alive(self) -> bool:
@@ -165,10 +167,8 @@ class ClaudeCodeProvider:
             run = _Run(self._args(model, effort, system))
         with self._lock:
             if not self._closed:
-                try:
+                with contextlib.suppress(ProviderError):
                     self._spares[key] = _Run(self._args(model, effort, system))  # for the next question
-                except ProviderError:
-                    pass
         return run
 
     def spare_pid(self, model: str, effort: str, system: str) -> int | None:
@@ -188,7 +188,13 @@ class ClaudeCodeProvider:
     # ---- requests -----------------------------------------------------------
 
     def _ask(
-        self, model: str, effort: str, system: str, content: list[dict], cancel: threading.Event | None, timeout: float,
+        self,
+        model: str,
+        effort: str,
+        system: str,
+        content: list[dict],
+        cancel: threading.Event | None,
+        timeout: float,
         record_usage: bool = False,
     ) -> Iterator[str]:
         run = self._take(model, effort, system)

@@ -25,6 +25,7 @@ def test_missing_env_file_is_fine(tmp_path):
 
 def test_env_file_is_ignored_by_git():
     from pathlib import Path
+
     root = Path(__file__).resolve().parents[1]
     lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".env" in lines

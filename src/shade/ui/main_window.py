@@ -15,10 +15,10 @@ from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import QMainWindow, QWidget
 
 from shade.ui.capture_guard import CaptureExcluded
-from shade.ui.ui_state import ui_state
 from shade.ui.hint_view import HintView
 from shade.ui.icon import make_icon
 from shade.ui.theme import window_stylesheet
+from shade.ui.ui_state import ui_state
 
 SW_SHOW = 5
 SW_RESTORE = 9

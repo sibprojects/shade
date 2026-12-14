@@ -12,8 +12,12 @@ def emit(obj):
 
 
 def delta(text):
-    emit({"type": "stream_event", "event": {"type": "content_block_delta", "index": 0,
-                                            "delta": {"type": "text_delta", "text": text}}})
+    emit(
+        {
+            "type": "stream_event",
+            "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text}},
+        }
+    )
 
 
 emit({"type": "system", "subtype": "init", "pid": os.getpid()})
@@ -30,7 +34,9 @@ args = sys.argv[1:]
 if "FAIL_LOGIN" in text:
     emit({"type": "result", "subtype": "success", "is_error": True, "result": "Not logged in · Please run /login"})
 elif "FAIL_LIMIT" in text:
-    emit({"type": "result", "subtype": "success", "is_error": True, "result": "Claude AI usage limit reached|1767225600"})
+    emit(
+        {"type": "result", "subtype": "success", "is_error": True, "result": "Claude AI usage limit reached|1767225600"}
+    )
 elif "CRASH" in text:
     sys.stderr.write("boom\n")
     sys.exit(3)
@@ -52,5 +58,12 @@ else:
     delta("Hello")
     delta(" world ")
     delta(json.dumps(info))
-    emit({"type": "result", "subtype": "success", "is_error": False, "result": "Hello world",
-          "usage": {"input_tokens": 7, "output_tokens": 11, "cache_read_input_tokens": 5}})
+    emit(
+        {
+            "type": "result",
+            "subtype": "success",
+            "is_error": False,
+            "result": "Hello world",
+            "usage": {"input_tokens": 7, "output_tokens": 11, "cache_read_input_tokens": 5},
+        }
+    )
