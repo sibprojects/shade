@@ -1,5 +1,6 @@
 # <img src="docs/images/shade-icon-s.png" width="48" alt=""> Shade
 
+[![CI](https://github.com/sibprojects/shade/actions/workflows/ci.yml/badge.svg)](https://github.com/sibprojects/shade/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11–3.14-3776AB?logo=python&logoColor=white)
 ![Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![uv](https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white)
