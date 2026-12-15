@@ -15,6 +15,20 @@ class Utterance:
     text: str
     start: float  # seconds since session start
     end: float
+    stt_s: float = field(default=0.0, compare=False)  # time the speech model took for it
+
+
+@dataclass
+class Timing:
+    """When each step of one hint happened, in seconds since session start.
+    The speech fields are set only for auto hints, which start from an utterance."""
+
+    requested: float = 0.0  # the hint was started
+    speech_end: float | None = None  # end of the question's audio
+    text_ready: float | None = None  # its text reached the engine
+    stt_s: float | None = None  # of that, time spent in the speech model
+    first_token: float | None = None
+    done: float | None = None
 
 
 @dataclass
@@ -27,6 +41,7 @@ class HintRequest:
     # Earlier (question, answer) pairs of this call, oldest first, for follow-ups.
     previous: list[tuple[str, str]] = field(default_factory=list)
     label: str = ""  # shown instead of the question (quick actions)
+    timing: Timing = field(default_factory=Timing)
 
 
 @dataclass
@@ -61,6 +76,7 @@ class HintDone:
     usage: Usage
     cost: float
     total_cost: float
+    first_words_s: float | None = None  # end of the question (or the request) -> first token
 
 
 @dataclass

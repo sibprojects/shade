@@ -24,8 +24,8 @@ other side's screen.
 **Hint window** — the current hint on top (say the first lines out loud);
 below it, the *Note to AI* box, a row of buttons (**Copy** the answer, quick
 actions, **Recap**) and tabs with the live **Transcript** and the **History**
-of earlier hints. The status line at the bottom shows the trigger, the model and the
-session cost.
+of earlier hints. The status line at the bottom shows the trigger, the model, the
+time to the hint's first words and the session cost.
 It has the program icon and the usual minimize, maximize and close buttons,
 but no taskbar button: minimize and close send it to the tray, and a click on
 the tray icon (or **Show**) brings it back. **Day** or **Night** theme in
@@ -131,8 +131,9 @@ and **Apply** changes things without closing the window.
   `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`, so it is not in your
   shared screen or in recordings.
 - **Session notes:** `sessions/<date>_<profile>/` gets `transcript.md`,
-  `hints.md` (question, answer, model, tokens, cost), screenshots and, after
-  the call, `notes.md`. Files
+  `hints.md` (question, answer, model, tokens, cost, latency), screenshots,
+  `latency.csv` (each step of each hint, in seconds) and, after the call,
+  `latency.md` (medians per trigger) and `notes.md`. Files
   are appended and flushed on every line, so a crash loses nothing.
 - **Cost:** a running per-session cost counter is shown in the UI and
   written next to every hint. There is no hard cap.
@@ -388,7 +389,10 @@ On an RTX 3070 Ti (8 GB), Windows 11:
 | Speech-to-text, `small.en` int8 (local-model mode), same phrase | 0.15 s |
 | End of speech → first hint word, excluding model time | ~0.8–0.9 s |
 
-Time to first token for each provider will be added after real calls.
+Time to first token for each provider will be added after real calls: every
+session now records it. For an auto hint `latency.csv` splits the wait into
+pause + queue, speech to text, detect, the model's first words and the rest of
+the answer; `latency.md` has the medians.
 
 ## Development
 

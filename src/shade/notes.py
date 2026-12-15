@@ -13,6 +13,7 @@ NOTES_FILE = "notes.md"
 MAX_TRANSCRIPT_CHARS = 120_000  # about two hours of talk; the end is kept
 MAX_HINTS_CHARS = 30_000
 _SPEECH_LINE = re.compile(r"^\[\d+:\d\d\] (Me|Them): ", re.MULTILINE)
+_LATENCY_LINE = re.compile(r"^_latency: .*\n", re.MULTILINE)
 
 NOTES_RULES = """\
 You write short notes after a call, for the user ("Me" in the transcript; "Them" is the other side).
@@ -54,6 +55,7 @@ def build_notes_request(session_dir: Path) -> str:
     transcript = (d / "transcript.md").read_text(encoding="utf-8", errors="replace")
     hints_path = d / "hints.md"
     hints = hints_path.read_text(encoding="utf-8", errors="replace") if hints_path.is_file() else ""
+    hints = _LATENCY_LINE.sub("", hints)  # timings are for tuning Shade, not for the notes
     return (
         "Transcript:\n"
         + _tail(transcript.strip(), MAX_TRANSCRIPT_CHARS)

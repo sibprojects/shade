@@ -77,6 +77,7 @@ class HintView(QWidget):
         self._last_answer = ""  # last finished answer, kept after a new topic
         self._model = ""
         self._total_cost = 0.0
+        self._first_words_s: float | None = None
 
         self._status = QLabel("Ready")
         self._status.setObjectName("status")
@@ -301,6 +302,7 @@ class HintView(QWidget):
             self._current_parts = []
             self._current_question = e.question
             self._current_trigger = e.trigger
+            self._first_words_s = None
             self._follow = True
             self._render_current()
             self._update_status()
@@ -311,6 +313,8 @@ class HintView(QWidget):
         elif isinstance(e, HintDone):
             self._model = e.model
             self._total_cost = e.total_cost
+            if e.id == self._current_id:
+                self._first_words_s = e.first_words_s
             if e.id == self._current_id:
                 self._history.insert(0, _entry_markdown(self._current_question, self.current_text()))
                 if self.current_text():
@@ -382,6 +386,8 @@ class HintView(QWidget):
             bits.append(self._current_trigger)
         if self._model:
             bits.append(self._model)
+        if self._first_words_s is not None:
+            bits.append(f"first words {self._first_words_s:.1f}s")
         bits.append(f"session ${self._total_cost:.4f}")
         self._status.setText(" · ".join(bits))
 

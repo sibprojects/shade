@@ -152,7 +152,7 @@ def test_stale_utterance_not_detected(tmp_path):
             return None
 
     eng, events, writer = _engine(tmp_path, GatedProvider(threading.Event()), Counting(), now=100.0)
-    eng._detect(Utterance("them", "How do you test it?", 70, 80))  # ended 20 s ago
+    eng._detect(Utterance("them", "How do you test it?", 70, 80), 81.0)  # ended 20 s ago
     assert calls == []
     eng.stop()
     writer.close()

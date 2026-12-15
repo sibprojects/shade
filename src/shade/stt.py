@@ -5,6 +5,7 @@ from __future__ import annotations
 import queue
 import re
 import threading
+import time
 from collections.abc import Callable
 
 import numpy as np
@@ -106,6 +107,7 @@ class SttWorker:
             if item is None:
                 return
             source, audio, start, end = item
+            began = time.monotonic()
             try:
                 if self.prompt_fn is not None:
                     text = self.transcriber.transcribe(audio, prompt=self.prompt_fn())
@@ -117,6 +119,6 @@ class SttWorker:
             if is_junk(text):
                 continue
             try:
-                self.on_utterance(Utterance(source, text.strip(), start, end))
+                self.on_utterance(Utterance(source, text.strip(), start, end, time.monotonic() - began))
             except Exception as e:
                 self.on_error(f"Transcript error: {e}")

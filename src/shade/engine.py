@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from shade.cost import CostMeter
 from shade.detect import Detector
+from shade.latency import first_words
 from shade.llm.base import Provider, ProviderError
 from shade.models import (
     Event,
@@ -26,6 +27,7 @@ from shade.models import (
     HintRequest,
     HintStarted,
     Status,
+    Timing,
     Trigger,
     Utterance,
     UtteranceAdded,
@@ -116,11 +118,12 @@ class Engine:
     # ---- inputs -------------------------------------------------------
 
     def on_utterance(self, u: Utterance) -> None:
+        text_ready = self.clock()
         self.transcript.add(u)
         self.writer.write_utterance(u)
         self.on_event(UtteranceAdded(u))
         if self.auto_enabled and u.source == "them":
-            self._detect_pool.submit(self._guard, self._detect, u)
+            self._detect_pool.submit(self._guard, self._detect, u, text_ready)
 
     def ask_now(self) -> None:
         question = self.transcript.last_question()
@@ -218,13 +221,14 @@ class Engine:
         except Exception as e:  # never let a worker thread die silently
             self.on_event(Status(f"Internal error: {e}"))
 
-    def _detect(self, u: Utterance) -> None:
+    def _detect(self, u: Utterance, text_ready: float) -> None:
         if self._stopped or self.clock() - u.end > STALE_DETECT_S:
             return
         recent = self.transcript.window(self.clock(), self.context_seconds)
         question = self.detector.check(u, recent)
         if question and self.auto_enabled:
-            self._start("auto", question, None)
+            timing = Timing(speech_end=u.end, text_ready=text_ready, stt_s=u.stt_s)
+            self._start("auto", question, None, timing=timing)
 
     def _start(
         self,
@@ -233,7 +237,10 @@ class Engine:
         image: bytes | None,
         label: str = "",
         context_seconds: float | None = None,
+        timing: Timing | None = None,
     ) -> None:
+        timing = timing or Timing()
+        timing.requested = self.clock()
         with self._lock:
             if self._stopped:
                 return
@@ -245,7 +252,7 @@ class Engine:
             self._next_id += 1
             context = self.transcript.window(self.clock(), context_seconds or self.context_seconds)
             previous = list(self._exchanges[-MAX_PREVIOUS:])
-            run = _Run(HintRequest(self._next_id, trigger, question, context, image, previous, label))
+            run = _Run(HintRequest(self._next_id, trigger, question, context, image, previous, label, timing))
             run.thread = threading.Thread(
                 target=self._guard,
                 args=(self._run_hint, run),
@@ -265,12 +272,15 @@ class Engine:
             for text in stream:
                 if run.cancel.is_set():
                     break
+                if not parts:
+                    req.timing.first_token = self.clock()
                 parts.append(text)
                 self.on_event(HintDelta(req.id, text))
         except ProviderError as e:
             self.writer.write_error(req, str(e))
             self.on_event(HintError(req.id, str(e)))
             return
+        req.timing.done = self.clock()
         answer = "".join(parts)
         if run.cancel.is_set():
             answer += " _(cancelled)_"
@@ -281,5 +291,7 @@ class Engine:
         usage = self.provider.last_usage
         # Subscription answers (Claude Code) are not charged per token.
         cost = self.cost.add(self.provider.model, usage) if getattr(self.provider, "billable", True) else 0.0
-        self.writer.write_hint(req, answer, self.provider.model, usage, cost, self.cost.total)
-        self.on_event(HintDone(req.id, self.provider.model, usage, cost, self.cost.total))
+        self.writer.write_hint(
+            req, answer, self.provider.model, usage, cost, self.cost.total, cancelled=run.cancel.is_set()
+        )
+        self.on_event(HintDone(req.id, self.provider.model, usage, cost, self.cost.total, first_words(req.timing)))

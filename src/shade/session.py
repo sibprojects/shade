@@ -7,6 +7,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
+from shade import latency
 from shade.models import HintRequest, Usage, Utterance
 from shade.transcript import joins, line_start
 
@@ -31,6 +32,10 @@ class SessionWriter:
         when = f"{started:%Y-%m-%d %H:%M}"
         self._transcript = open(self.dir / "transcript.md", "a", encoding="utf-8")  # noqa: SIM115 (open until close())
         self._hints = open(self.dir / "hints.md", "a", encoding="utf-8")  # noqa: SIM115
+        self._latency = open(self.dir / "latency.csv", "a", encoding="utf-8")  # noqa: SIM115
+        self._latency_rows: list[tuple[str, dict[str, float]]] = []
+        if self._latency.tell() == 0:
+            self._write(self._latency, latency.CSV_HEADER)
         self._write(self._transcript, f"# Transcript — {profile_name} — {when}\n\n")
         self._write(self._hints, f"# Hints — {profile_name} — {when}\n\n")
 
@@ -69,6 +74,7 @@ class SessionWriter:
         usage: Usage,
         cost: float,
         total_cost: float,
+        cancelled: bool = False,
     ) -> None:
         parts = [self._heading(req, model)]
         if req.image_png:
@@ -77,8 +83,16 @@ class SessionWriter:
         parts.append(answer.rstrip() + "\n")
         parts.append(
             f"_tokens in/out: {usage.input_tokens}/{usage.output_tokens} · "
-            f"cost: ${cost:.4f} · session total: ${total_cost:.4f}_\n\n"
+            f"cost: ${cost:.4f} · session total: ${total_cost:.4f}_\n"
         )
+        steps = latency.steps(req.timing)
+        if steps:
+            parts.append(f"_latency: {latency.format_line(steps)}_\n")
+            self._write(self._latency, latency.csv_row(req.id, req.trigger, model, cancelled, steps))
+            if not cancelled:
+                with self._lock:
+                    self._latency_rows.append((req.trigger, steps))
+        parts.append("\n")
         self._write(self._hints, "".join(parts))
 
     def write_error(self, req: HintRequest, message: str) -> None:
@@ -86,7 +100,12 @@ class SessionWriter:
 
     def close(self) -> None:
         with self._lock:
+            rows = list(self._latency_rows)
+        if summary := latency.summary(rows):
+            (self.dir / "latency.md").write_text(summary, encoding="utf-8", newline="\n")
+        with self._lock:
             if self._last_source and not self._transcript.closed:
                 self._transcript.write("\n")  # end the last line
             self._transcript.close()
             self._hints.close()
+            self._latency.close()
