@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import threading
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -25,6 +26,7 @@ from shade.engine import QUICK_ACTIONS
 from shade.llm.factory import make_provider_or_unavailable
 from shade.models import HintError, Status
 from shade.notes import has_speech, latest_session, start_notes
+from shade.retention import prune_sessions
 from shade.stt import Transcriber
 from shade.ui.about import show_about
 from shade.ui.bridge import QtBridge
@@ -108,6 +110,7 @@ class ShadeApp(QObject):
         self.transcriber_ready.connect(self._on_transcriber_ready)
         self.transcriber_failed.connect(self._on_transcriber_failed)
         self.load_transcriber()
+        self.prune_old_sessions()
 
     # ---- hotkeys --------------------------------------------------------
 
@@ -288,6 +291,7 @@ class ShadeApp(QObject):
             self.notify("Speech model is still loading — try again in a moment.")
             return
         self.session = Session(self.settings, self.transcriber, profile, self.bridge)
+        self.prune_old_sessions()
         self.stop_action.setEnabled(True)
         self._vram_warned = False
         self.vram_timer.start()
@@ -397,6 +401,8 @@ class ShadeApp(QObject):
             self.hotkeys.start(new.hotkeys)
         if new.display_mode != old.display_mode:
             self.set_display_mode(new.display_mode)
+        if new.keep_sessions_days != old.keep_sessions_days:
+            self.prune_old_sessions()
         # Provider, models and audio apply to the next session.
         session_keys = (
             "provider",
@@ -423,6 +429,15 @@ class ShadeApp(QObject):
         dialog = ProfileDialog(lambda: make_provider_or_unavailable(self.settings)[0], Path(self.settings.profiles_dir))
         dialog.saved.connect(lambda path: self.notify(f"Profile saved: {path.stem}. Start it from Start session."))
         dialog.exec()
+
+    def prune_old_sessions(self) -> None:
+        """Delete session folders older than the setting allows (never the running one)."""
+        days = self.settings.keep_sessions_days
+        active = self.session.writer.dir if self.session else None
+        deleted = prune_sessions(Path(self.settings.sessions_dir), days, datetime.now(), active)
+        if deleted:
+            plural = "s" if len(deleted) > 1 else ""
+            self.bridge.emit_event(Status(f"Deleted {len(deleted)} session{plural} older than {days} days."))
 
     def open_sessions_folder(self) -> None:
         folder = Path(self.settings.sessions_dir)

@@ -159,6 +159,12 @@ class SettingsDialog(QDialog):
         self.auto.setChecked(settings.auto_enabled)
         self.auto_notes = QCheckBox("Write call notes when a session stops")
         self.auto_notes.setChecked(settings.auto_notes)
+        self.keep_sessions = QSpinBox()
+        self.keep_sessions.setRange(0, 3650)
+        self.keep_sessions.setSpecialValueText("Never")  # 0: keep all sessions
+        self.keep_sessions.setSuffix(" days")
+        self.keep_sessions.setValue(settings.keep_sessions_days)
+        self.keep_sessions.setToolTip("Session folders (transcript, hints, notes) older than this are deleted")
 
         # --- audio ---
         self.mic = _device_combo(devices.get("mic", []), settings.mic_device)
@@ -225,6 +231,7 @@ class SettingsDialog(QDialog):
         dt.addRow("", self.click_through)
         dt.addRow("", self.auto)
         dt.addRow("", self.auto_notes)
+        dt.addRow("Delete sessions older than", self.keep_sessions)
 
         audio_tab = QWidget()
         at = QFormLayout(audio_tab)
@@ -392,6 +399,7 @@ class SettingsDialog(QDialog):
             click_through=self.click_through.isChecked(),
             auto_enabled=self.auto.isChecked(),
             auto_notes=self.auto_notes.isChecked(),
+            keep_sessions_days=self.keep_sessions.value(),
             mic_device=self.mic.currentData(),
             mic_gain=self._gain(),
             loopback_device=self.loopback.currentData(),
