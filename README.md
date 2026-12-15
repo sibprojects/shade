@@ -135,6 +135,10 @@ and **Apply** changes things without closing the window.
   `latency.csv` (each step of each hint, in seconds) and, after the call,
   `latency.md` (medians per trigger) and `notes.md`. Files
   are appended and flushed on every line, so a crash loses nothing.
+  Transcripts hold what the other side said: Settings → Display →
+  **Delete sessions older than** N days removes old session folders (when
+  Shade starts and when a session starts; never the running one). The default
+  is **Never**.
 - **Cost:** a running per-session cost counter is shown in the UI and
   written next to every hint. There is no hard cap.
 
@@ -370,7 +374,8 @@ the Hugging Face cache. A tray icon appears; when its tooltip says
   click it to open the notes. About 10 s for a one-hour call with Claude Code.
   Turn it off in Settings → Display, or run it later with tray → **Call notes
   for last session**.
-- **Sessions:** tray → **Open sessions folder**.
+- **Sessions:** tray → **Open sessions folder**. Old ones can be deleted
+  automatically (Settings → Display → **Delete sessions older than**).
 - **Local model:** run Ollama (`ollama pull qwen2.5vl:7b`) or LM Studio,
   choose **Local model** in Settings and check the base URL
   (`http://localhost:11434/v1` for Ollama, `http://localhost:1234/v1` for
