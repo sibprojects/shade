@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
-from PySide6.QtGui import QFont, QGuiApplication, QTextCursor
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPlainTextEdit,
     QPushButton,
     QSplitter,
     QTabWidget,
     QTextBrowser,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
@@ -41,11 +43,38 @@ OVERLAY_TRANSCRIPT_LINES = 200
 SPLIT_GRAB = 5  # px around the overlay's 1 px hint/transcript border that grab it
 COPIED_MS = 1500  # how long the Copy button says "Copied"
 HEADER_PREFIX = "Q:"  # starts each question line in the answer feed
+MATCH_BG = QColor("#ffd54a")  # search words found in the history
+MATCH_FG = QColor("#000000")
 
 
 def _entry_markdown(question: str, answer: str) -> str:
     q = question.strip() or "(screenshot)"
     return f"**{HEADER_PREFIX}** {q}\n\n{answer}"
+
+
+def search_words(query: str) -> list[str]:
+    return query.casefold().split()
+
+
+def matches(entry: str, words: list[str]) -> bool:
+    """Every word of the search is somewhere in the entry (any case, any order)."""
+    text = markdown_to_plain(entry).casefold()
+    return all(w in text for w in words)
+
+
+def _marks(doc: QTextDocument, words: list[str]) -> list[QTextEdit.ExtraSelection]:
+    """Every place a search word is in `doc`, marked like a highlighter."""
+    marks = []
+    for w in words:
+        found = doc.find(w)
+        while not found.isNull():
+            sel = QTextEdit.ExtraSelection()
+            sel.cursor = found
+            sel.format.setBackground(MATCH_BG)
+            sel.format.setForeground(MATCH_FG)
+            marks.append(sel)
+            found = doc.find(w, found)
+    return marks
 
 
 class HintView(QWidget):
@@ -95,6 +124,13 @@ class HintView(QWidget):
         self._current.verticalScrollBar().valueChanged.connect(self._on_user_scroll)
 
         self._history_view = QTextBrowser()
+        self.history_search = QLineEdit()
+        self.history_search.setPlaceholderText("Search history")
+        self.history_search.setClearButtonEnabled(True)
+        self.history_search.textChanged.connect(self._render_history)
+        self._history_found = QLabel()
+        self._history_found.setObjectName("status")
+        self._history_found.hide()
         self.note = NoteEdit()
         self.note.submitted.connect(self.note_submitted)
         # Copy: the last answer to the clipboard. Window: first in the button
@@ -170,7 +206,17 @@ class HintView(QWidget):
         self.tabs = QTabWidget()
         self.tabs.addTab(self._transcript, "Transcript")
         if show_history:
-            self.tabs.addTab(self._history_view, "History")
+            page = QWidget()
+            page_layout = QVBoxLayout(page)
+            page_layout.setContentsMargins(0, 4, 0, 0)
+            page_layout.setSpacing(4)
+            search_row = QHBoxLayout()
+            search_row.addWidget(self.history_search, 1)
+            search_row.addWidget(self._history_found)
+            search_row.addSpacing(4)
+            page_layout.addLayout(search_row)
+            page_layout.addWidget(self._history_view, 1)
+            self.tabs.addTab(page, "History")
         # Copy and the quick action buttons, centered right above the tabs.
         self.action_bar = QWidget()
         row = QHBoxLayout(self.action_bar)
@@ -374,11 +420,18 @@ class HintView(QWidget):
             bar = self._current.verticalScrollBar()
             self._follow = value >= bar.maximum() - 2
 
-    def _render_history(self) -> None:
-        set_markdown(self._history_view.document(), "\n\n---\n\n".join(self._history))
+    def _render_history(self, *_) -> None:
+        # Search: only the entries that have every word, with the words marked.
+        words = search_words(self.history_search.text())
+        shown = [h for h in self._history if matches(h, words)] if words else self._history
+        self._history_found.setText(f"{len(shown)} of {len(self._history)}")
+        self._history_found.setVisible(bool(words))
+        doc = self._history_view.document()
+        set_markdown(doc, "\n\n---\n\n".join(shown))
         # History code is as much smaller than the history text as the hint's
         # code is than the hint text.
-        style_code_blocks(self._history_view.document(), max(7, self._code_pt + self._small_pt - self._font_pt))
+        style_code_blocks(doc, max(7, self._code_pt + self._small_pt - self._font_pt))
+        self._history_view.setExtraSelections(_marks(doc, words))
 
     def _update_status(self) -> None:
         bits = []
@@ -398,6 +451,13 @@ class HintView(QWidget):
 
     def history_count(self) -> int:
         return len(self._history)
+
+    def history_text(self) -> str:
+        return self._history_view.toPlainText()
+
+    def history_found_text(self) -> str:
+        """ "3 of 12" while searching, else empty."""
+        return self._history_found.text() if self.history_search.text().split() else ""
 
     def status_text(self) -> str:
         return self._status.text()

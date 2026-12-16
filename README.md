@@ -24,7 +24,8 @@ other side's screen.
 **Hint window** — the current hint on top (say the first lines out loud);
 below it, the *Note to AI* box, a row of buttons (**Copy** the answer, quick
 actions, **Recap**) and tabs with the live **Transcript** and the **History**
-of earlier hints. The status line at the bottom shows the trigger, the model, the
+of earlier hints (with a search box: only the hints with all the typed words
+are shown, the words marked). The status line at the bottom shows the trigger, the model, the
 time to the hint's first words and the session cost.
 It has the program icon and the usual minimize, maximize and close buttons,
 but no taskbar button: minimize and close send it to the tray, and a click on
