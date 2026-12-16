@@ -10,6 +10,8 @@ from urllib.parse import urlparse
 
 import tomli_w
 
+from shade.languages import speech_model_for
+
 DEFAULT_SETTINGS_PATH = Path("settings.toml")
 
 
@@ -95,6 +97,7 @@ class Settings:
     mic_device: str | None = None
     loopback_device: str | None = None
     mic_gain: float = 1.0  # x1..x20, applied before speech detection
+    call_language: str = "en"  # Whisper code or "auto" (shade.languages)
     stt_model: str = "large-v3-turbo"  # or "large-v3" (most accurate) / "distil-large-v3"
     stt_compute: str = "float16"
     stt_model_light: str = "small.en"
@@ -134,8 +137,10 @@ def stt_config(s: Settings) -> tuple[str, str]:
     """Speech model and compute type; lighter when the answer model shares this
     GPU (a model on another PC in the network leaves it alone)."""
     if llm_on_this_pc(s):
-        return s.stt_model_light, s.stt_compute_light
-    return s.stt_model, s.stt_compute
+        model, compute = s.stt_model_light, s.stt_compute_light
+    else:
+        model, compute = s.stt_model, s.stt_compute
+    return speech_model_for(model, s.call_language), compute
 
 
 def _merge_presets(saved: dict) -> dict[str, dict]:

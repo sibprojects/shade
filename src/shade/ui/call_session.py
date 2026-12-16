@@ -44,6 +44,7 @@ class Session:
             context_seconds=settings.context_seconds,
             on_event=bridge.emit_event,
             clock=clock,
+            language=settings.call_language,
         )
         self.engine.set_auto(settings.auto_enabled and auto_allowed(settings))
         transcript = self.engine.transcript
@@ -52,7 +53,10 @@ class Session:
             self.engine.on_utterance,
             on_error=status,
             # The call topic and the last lines help the speech model with terms.
-            prompt_fn=lambda: build_stt_prompt(profile_text, [u for u in transcript.all() if u.source != "note"][-2:]),
+            prompt_fn=lambda: build_stt_prompt(
+                profile_text, [u for u in transcript.all() if u.source != "note"][-2:], settings.call_language
+            ),
+            language=settings.call_language,
         )
         self.sources = []
         for name, cls, device in (

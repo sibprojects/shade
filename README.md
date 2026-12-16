@@ -12,7 +12,7 @@
 
 **Shade** is a real-time call assistant for Windows. It sits in the system
 tray, listens to your microphone and your computer's audio during a call,
-keeps a live English transcript, and streams a short answer you can say out
+keeps a live transcript (English or one of 15 other languages), and streams a short answer you can say out
 loud within seconds of being asked a question — including tasks shown on the
 other side's screen.
 
@@ -96,7 +96,7 @@ and **Apply** changes things without closing the window.
 ## At a glance
 
 - **Use cases:** interviews, presentations, work calls with tricky
-  questions. Anything in English where a fast, well-informed answer matters.
+  questions. Anything where a fast, well-informed answer matters.
 - **Two audio sources:** your microphone is labeled *Me*, system audio
   (Zoom, Teams, Meet, any app) is *Them*. No speaker diarization: the label
   comes from the source. Like live captions, one side's phrases join one
@@ -381,6 +381,14 @@ the Hugging Face cache. A tray icon appears; when its tooltip says
   (the newest is preselected), then a PDF or Markdown file: one file with the
   call notes, the latency summary, the transcript and every hint with its
   screenshot, to read the call over or send it on.
+- **Call language:** Settings → Audio → **Call language** (English by
+  default; Russian, Spanish, German, French and 11 more, or *Detect
+  automatically*). The speech model listens for that language, and the
+  answers and call notes are written in it, even with an English profile;
+  code and technical names stay as they are. English-only speech models
+  (`small.en`, `distil-large-v3`) are swapped for multilingual ones. With
+  Claude Code, questions are found by English rules, so in other languages
+  only lines ending with "?" count; ask the rest with the hotkey.
 - **Local model:** run Ollama (`ollama pull qwen2.5vl:7b`) or LM Studio,
   choose **Local model** in Settings and check the base URL
   (`http://localhost:11434/v1` for Ollama, `http://localhost:1234/v1` for

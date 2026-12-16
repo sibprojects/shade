@@ -282,6 +282,7 @@ class ShadeApp(QObject):
             session_dir,
             self.notes_done.emit,  # signals: back on the UI thread
             self.notes_failed.emit,
+            self.settings.call_language,
         )
 
     def _on_notes_done(self, path: Path) -> None:
@@ -429,6 +430,7 @@ class ShadeApp(QObject):
             "context_seconds",
             "prices",
             "stt_model",
+            "call_language",
         )
         if self.session and any(getattr(old, k) != getattr(new, k) for k in session_keys):
             self.bridge.emit_event(Status(NEXT_SESSION))
