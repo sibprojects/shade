@@ -301,6 +301,20 @@ sessions/       saved calls (git-ignored)
 
 ## Setup
 
+### Shade.exe (no Python needed)
+
+Download `Shade-<version>-win64.zip` from
+[Releases](https://github.com/sibprojects/shade/releases), unpack it anywhere
+and start `Shade\Shade.exe`. It is portable: settings, `profiles\`,
+`sessions\` and `.env` live next to the exe. Rename `.env.example` to `.env`
+and put your key(s) in it (Claude Code and local models need none). The zip
+carries the CUDA libraries the speech model needs (cuBLAS; ctranslate2 brings
+its own cuDNN), so only an NVIDIA driver is required.
+`Shade.exe --self-test` checks the install without opening a window and
+writes the result to `self-test.txt`.
+
+### From source
+
 ```powershell
 git clone https://github.com/sibprojects/shade.git
 cd shade
@@ -420,6 +434,12 @@ the answer; `latency.md` has the medians.
   pytest-qt. Audio, GPU, hotkeys and screen capture get scripted manual checks.
 - **Lint and format:** `uv run ruff check` and `uv run ruff format` (settings
   in `pyproject.toml`).
+- **Build Shade.exe:** `uv sync --group build`, then
+  `uv run python scripts/build_exe.py` → `dist\Shade\` and
+  `dist\Shade-<version>-win64.zip` (PyInstaller, `packaging\shade.spec`).
+- **Release:** set `version` in `pyproject.toml`, then push a tag `v<version>`:
+  the Release workflow builds the zip, runs `Shade.exe --self-test` and
+  attaches the zip to a new GitHub release.
 - **Docs:** [design](docs/superpowers/specs/2026-11-09-shade-design.md) ·
   [implementation plan](docs/superpowers/plans/2026-11-09-shade.md)
 

@@ -7,3 +7,5 @@ settings.toml
 .env
 profiles/*
 !profiles/example.md
+build/
+dist/

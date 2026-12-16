@@ -1,0 +1,51 @@
+name: Release
+
+# Push a tag like v0.2.0 (the same version as in pyproject.toml): Shade.exe is
+# built, checked with --self-test and attached to a new GitHub release.
+# Run it by hand to get the zip as a workflow artifact, without a release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write  # create the release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} but pyproject.toml says $version" }
+
+      - run: uv sync --locked --python 3.11 --group build
+      - run: uv run --no-sync python scripts/build_exe.py
+
+      - name: Self-test of Shade.exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\Shade\Shade.exe -ArgumentList "--self-test" -Wait -PassThru
+          Get-Content dist\Shade\self-test.txt
+          if ($p.ExitCode -ne 0) { throw "Self-test failed" }
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Shade-win64
+          path: dist/Shade-*-win64.zip
+          compression-level: 0  # already a zip
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" (Get-ChildItem dist\Shade-*-win64.zip).FullName --title "Shade ${{ github.ref_name }}" --generate-notes
