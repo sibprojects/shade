@@ -8,7 +8,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, QStandardPaths, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QSystemTrayIcon
 
@@ -26,7 +26,7 @@ from shade.engine import QUICK_ACTIONS
 from shade.llm.factory import make_provider_or_unavailable
 from shade.models import HintError, Status
 from shade.notes import has_speech, latest_session, start_notes
-from shade.retention import prune_sessions
+from shade.retention import prune_sessions, session_started
 from shade.stt import Transcriber
 from shade.ui.about import show_about
 from shade.ui.bridge import QtBridge
@@ -37,14 +37,24 @@ from shade.ui.main_window import MainWindow
 from shade.ui.overlay import Overlay
 from shade.ui.profile_dialog import ProfileDialog
 from shade.ui.region_select import RegionSelector
+from shade.ui.session_export import export_session
 from shade.ui.settings_dialog import SettingsDialog
 
 CAPTURE_WARNING = "Warning: window may be visible in screen sharing."
 VRAM_WARNING = "GPU memory almost full — hints may lag."
 NEXT_SESSION = "Applies to the next session."
+EXPORT_FILTERS = "PDF (*.pdf);;Markdown (*.md)"
 AUTO_BLOCKED = (
     "Auto hints are off for Claude Code (subscription): ask with the hotkey, or turn them on in Settings → Model."
 )
+
+
+def export_path(chosen_path: str, chosen_filter: str) -> Path:
+    """The file name with the extension of the chosen type, if it has none."""
+    out = Path(chosen_path)
+    if out.suffix.lower() not in (".pdf", ".md"):
+        out = out.with_name(out.name + (".md" if "Markdown" in chosen_filter else ".pdf"))
+    return out
 
 
 class ShadeApp(QObject):
@@ -198,6 +208,7 @@ class ShadeApp(QObject):
         self.stop_action.setEnabled(False)
         menu.addAction("Create profile…", self.create_profile)
         menu.addAction("Call notes for last session", self.notes_for_last_session)
+        menu.addAction("Export session…", self.export_session)
         actions_menu = menu.addMenu("Quick actions")
         for name, (label, _, _) in QUICK_ACTIONS.items():
             actions_menu.addAction(label, lambda n=name: self.on_hotkey(n))
@@ -438,6 +449,32 @@ class ShadeApp(QObject):
         if deleted:
             plural = "s" if len(deleted) > 1 else ""
             self.bridge.emit_event(Status(f"Deleted {len(deleted)} session{plural} older than {days} days."))
+
+    def export_session(self) -> None:
+        """Pick a session folder (the newest first), then a PDF or Markdown file."""
+        root = Path(self.settings.sessions_dir)
+        start = latest_session(root) or root
+        folder = QFileDialog.getExistingDirectory(None, "Export which session?", str(start))
+        if not folder:
+            return
+        folder = Path(folder)
+        if session_started(folder) is None:
+            self.notify(f"Not a Shade session folder: {folder.name}")
+            return
+        docs = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DocumentsLocation))
+        out, chosen = QFileDialog.getSaveFileName(
+            None, "Export session", str(docs / f"{folder.name}.pdf"), EXPORT_FILTERS
+        )
+        if out:
+            self.export_session_to(folder, export_path(out, chosen))
+
+    def export_session_to(self, folder: Path, out: Path) -> None:
+        try:
+            export_session(folder, out)
+        except OSError as e:
+            self.notify(f"Export failed: {e}")
+            return
+        self.notify(f"Exported: {out.name}. Click to open.", open_on_click=out)
 
     def open_sessions_folder(self) -> None:
         folder = Path(self.settings.sessions_dir)

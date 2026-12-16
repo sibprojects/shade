@@ -377,6 +377,10 @@ the Hugging Face cache. A tray icon appears; when its tooltip says
   for last session**.
 - **Sessions:** tray → **Open sessions folder**. Old ones can be deleted
   automatically (Settings → Display → **Delete sessions older than**).
+- **Export a session:** tray → **Export session…**, pick the session folder
+  (the newest is preselected), then a PDF or Markdown file: one file with the
+  call notes, the latency summary, the transcript and every hint with its
+  screenshot, to read the call over or send it on.
 - **Local model:** run Ollama (`ollama pull qwen2.5vl:7b`) or LM Studio,
   choose **Local model** in Settings and check the base URL
   (`http://localhost:11434/v1` for Ollama, `http://localhost:1234/v1` for
