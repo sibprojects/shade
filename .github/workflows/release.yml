@@ -2,10 +2,21 @@ name: Release
 
 # Push a tag like v0.2.0 (the same version as in pyproject.toml): Shade.exe is
 # built, checked with --self-test and attached to a new GitHub release.
-# Run it by hand to get the zip as a workflow artifact, without a release.
+# A push that changes the packaging or the dependencies only builds and checks
+# Shade.exe (no release). Run it by hand to get the zip as a workflow artifact.
 on:
   push:
     tags: ["v*"]
+    branches: ["**"]
+    paths:
+      - packaging/**
+      - scripts/build_exe.py
+      - src/shade/__init__.py
+      - src/shade/gpu.py
+      - src/shade/self_test.py
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/release.yml
   workflow_dispatch:
 
 permissions:
