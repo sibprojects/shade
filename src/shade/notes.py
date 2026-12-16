@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from shade.llm.base import Provider
+from shade.prompt import language_rule
 
 NOTES_FILE = "notes.md"
 MAX_TRANSCRIPT_CHARS = 120_000  # about two hours of talk; the end is kept
@@ -15,12 +16,12 @@ MAX_HINTS_CHARS = 30_000
 _SPEECH_LINE = re.compile(r"^\[\d+:\d\d\] (Me|Them): ", re.MULTILINE)
 _LATENCY_LINE = re.compile(r"^_latency: .*\n", re.MULTILINE)
 
-NOTES_RULES = """\
+_NOTES_TEMPLATE = """\
 You write short notes after a call, for the user ("Me" in the transcript; "Them" is the other side).
 The hints are answers an assistant suggested to the user during the call; the user may or may not have used them.
-Use only what is in the transcript. Never invent facts, names or numbers. English only.
+Use only what is in the transcript. Never invent facts, names or numbers. {only}
 
-Output only Markdown with exactly these sections:
+Output only Markdown with exactly these sections (keep the headings as they are):
 
 # Call notes
 
@@ -39,6 +40,13 @@ Anything I promised or was asked to do, and next steps that were mentioned. "- N
 A short, friendly email I can send after the call: thanks, one or two points from the call, next step.
 No subject line, no placeholders except [Name].
 """
+
+
+def notes_rules(language: str = "en") -> str:
+    return _NOTES_TEMPLATE.replace("{only}", language_rule(language))
+
+
+NOTES_RULES = notes_rules("en")
 
 
 def _tail(text: str, limit: int) -> str:
@@ -65,11 +73,11 @@ def build_notes_request(session_dir: Path) -> str:
     )
 
 
-def make_notes(provider: Provider, session_dir: Path, cancel: threading.Event) -> Path:
+def make_notes(provider: Provider, session_dir: Path, cancel: threading.Event, language: str = "en") -> Path:
     """Write notes.md into the session folder and return its path."""
     if not has_speech(session_dir):
         raise ValueError("Nothing to summarize: the session has no transcript.")
-    parts = list(provider.stream_answer(NOTES_RULES, build_notes_request(session_dir), None, cancel))
+    parts = list(provider.stream_answer(notes_rules(language), build_notes_request(session_dir), None, cancel))
     path = Path(session_dir) / NOTES_FILE
     path.write_text("".join(parts).strip() + "\n", encoding="utf-8", newline="\n")
     return path
@@ -89,6 +97,7 @@ def start_notes(
     session_dir: Path,
     on_done: Callable[[Path], None],
     on_error: Callable[[str], None],
+    language: str = "en",
 ) -> threading.Thread:
     """Write the notes on a background thread; exactly one callback is called."""
 
@@ -96,7 +105,7 @@ def start_notes(
         provider = None
         try:
             provider = provider_factory()
-            on_done(make_notes(provider, session_dir, threading.Event()))
+            on_done(make_notes(provider, session_dir, threading.Event(), language))
         except Exception as e:  # provider, file or anything else: never die silently
             on_error(f"Call notes failed: {e}")
         finally:

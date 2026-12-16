@@ -96,13 +96,14 @@ class Engine:
         context_seconds: float,
         on_event: Callable[[Event], None],
         clock: Callable[[], float],
+        language: str = "en",
     ) -> None:
         self.provider = provider
         self.detector = detector
         self.transcript = transcript
         self.writer = writer
         self.cost = cost
-        self.system = build_system(profile_text)
+        self.system = build_system(profile_text, language)
         self.context_seconds = context_seconds
         self.on_event = on_event
         self.clock = clock

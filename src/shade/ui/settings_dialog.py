@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from shade.config import Settings
+from shade.languages import LANGUAGES, known
 from shade.ui.hotkeys import ACTIONS
 from shade.ui.provider_panel import ProviderPanel, ProviderStore
 
@@ -66,7 +67,7 @@ def _device_combo(names: list[str], current: str | None) -> QComboBox:
 STT_MODELS = (
     ("large-v3-turbo", "large-v3-turbo — accurate and fast (recommended)"),
     ("large-v3", "large-v3 — most accurate, about 2x slower"),
-    ("distil-large-v3", "distil-large-v3 — fast, ignores call context"),
+    ("distil-large-v3", "distil-large-v3 — fast, ignores call context, English only"),
 )
 
 
@@ -185,6 +186,14 @@ class SettingsDialog(QDialog):
         if self.stt_model.findData(settings.stt_model) < 0:
             self.stt_model.addItem(settings.stt_model, settings.stt_model)
         self.stt_model.setCurrentIndex(self.stt_model.findData(settings.stt_model))
+        self.call_language = QComboBox()
+        for code, name in LANGUAGES.items():
+            self.call_language.addItem(name, code)
+        self.call_language.setCurrentIndex(max(0, self.call_language.findData(known(settings.call_language))))
+        self.call_language.setToolTip(
+            "What the other side speaks; answers and call notes are written in it too.\n"
+            "English-only speech models are swapped for multilingual ones."
+        )
         self.vad_silence = QSpinBox()
         self.vad_silence.setRange(200, 3000)
         self.vad_silence.setSingleStep(50)
@@ -242,6 +251,7 @@ class SettingsDialog(QDialog):
         at.addRow("Microphone gain", gain_row)
         at.addRow("Microphone level", self.mic_level)
         at.addRow("System audio", self.loopback)
+        at.addRow("Call language", self.call_language)
         at.addRow("Speech model", self.stt_model)
         at.addRow("End of phrase pause", self.vad_silence)
         at.addRow("Context sent to model", self.context)
@@ -405,6 +415,7 @@ class SettingsDialog(QDialog):
             loopback_device=self.loopback.currentData(),
             vad_silence_ms=self.vad_silence.value(),
             stt_model=self.stt_model.currentData(),
+            call_language=self.call_language.currentData(),
             context_seconds=self.context.value(),
             hotkeys=hotkeys,
         )
