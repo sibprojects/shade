@@ -403,6 +403,11 @@ the Hugging Face cache. A tray icon appears; when its tooltip says
   (`small.en`, `distil-large-v3`) are swapped for multilingual ones. With
   Claude Code, questions are found by English rules, so in other languages
   only lines ending with "?" count; ask the rest with the hotkey.
+- **Updates:** at startup Shade asks GitHub for the latest release and, when
+  there is a newer one, says so in a tray message; a click opens the download
+  page. Only the Shade version is sent. Tray → **Check for updates** checks
+  right away; Settings → Display → **Check for a new version at startup**
+  turns the startup check off.
 - **Local model:** run Ollama (`ollama pull qwen2.5vl:7b`) or LM Studio,
   choose **Local model** in Settings and check the base URL
   (`http://localhost:11434/v1` for Ollama, `http://localhost:1234/v1` for

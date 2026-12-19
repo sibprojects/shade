@@ -8,8 +8,8 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QStandardPaths, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup
+from PySide6.QtCore import QObject, QStandardPaths, QTimer, QUrl, Signal
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QSystemTrayIcon
 
 from shade import gpu
@@ -28,7 +28,7 @@ from shade.models import HintError, Status
 from shade.notes import has_speech, latest_session, start_notes
 from shade.retention import prune_sessions, session_started
 from shade.stt import Transcriber
-from shade.ui.about import show_about
+from shade.ui.about import app_version, show_about
 from shade.ui.bridge import QtBridge
 from shade.ui.call_session import Session
 from shade.ui.hotkeys import HotkeyManager
@@ -39,6 +39,7 @@ from shade.ui.profile_dialog import ProfileDialog
 from shade.ui.region_select import RegionSelector
 from shade.ui.session_export import export_session
 from shade.ui.settings_dialog import SettingsDialog
+from shade.updates import Release, is_newer, latest_release
 
 CAPTURE_WARNING = "Warning: window may be visible in screen sharing."
 VRAM_WARNING = "GPU memory almost full — hints may lag."
@@ -62,6 +63,7 @@ class ShadeApp(QObject):
     transcriber_failed = Signal(str)
     notes_done = Signal(object)  # Path of notes.md
     notes_failed = Signal(str)
+    update_checked = Signal(object, bool)  # Release or an error message; asked from the menu
 
     def __init__(self, settings_path: Path = DEFAULT_SETTINGS_PATH) -> None:
         self.qapp = QApplication.instance() or QApplication(sys.argv)
@@ -113,14 +115,17 @@ class ShadeApp(QObject):
         self.hotkeys.error.connect(lambda msg: self.bridge.emit_event(Status(msg)))
         self.hotkeys.start(self.settings.hotkeys)
 
-        self._open_on_click: Path | None = None  # file a click on the tray message opens
+        self._open_on_click: Path | str | None = None  # file or web page a click on the tray message opens
         self.tray.messageClicked.connect(self._on_message_clicked)
         self.notes_done.connect(self._on_notes_done)
         self.notes_failed.connect(self.notify)
         self.transcriber_ready.connect(self._on_transcriber_ready)
         self.transcriber_failed.connect(self._on_transcriber_failed)
+        self.update_checked.connect(self._on_update_checked)
         self.load_transcriber()
         self.prune_old_sessions()
+        if self.settings.check_updates:
+            self.check_for_updates()
 
     # ---- hotkeys --------------------------------------------------------
 
@@ -232,6 +237,7 @@ class ShadeApp(QObject):
         menu.addAction("Show", self.show_current_view)
         menu.addAction("Settings…", self.open_settings)
         menu.addAction("Open sessions folder", self.open_sessions_folder)
+        menu.addAction("Check for updates", lambda: self.check_for_updates(manual=True))
         menu.addAction("About…", lambda: show_about(make_icon().pixmap(64, 64)))
         menu.addSeparator()
         menu.addAction("Quit", self.quit)
@@ -264,14 +270,45 @@ class ShadeApp(QObject):
 
     # ---- actions ----------------------------------------------------------
 
-    def notify(self, message: str, open_on_click: Path | None = None) -> None:
+    def notify(self, message: str, open_on_click: Path | str | None = None) -> None:
         self._open_on_click = open_on_click
         self.tray.showMessage("Shade", message, QSystemTrayIcon.MessageIcon.Information, 4000)
 
     def _on_message_clicked(self) -> None:
-        path, self._open_on_click = self._open_on_click, None
-        if path is not None and path.exists():
-            os.startfile(path.resolve())  # noqa: S606 (Windows only)
+        target, self._open_on_click = self._open_on_click, None
+        if isinstance(target, str):  # a web page
+            QDesktopServices.openUrl(QUrl(target))
+        elif target is not None and target.exists():
+            os.startfile(target.resolve())  # noqa: S606 (Windows only)
+
+    # ---- updates ------------------------------------------------------------
+
+    def check_for_updates(self, manual: bool = False) -> None:
+        """Ask GitHub for the latest release in the background. At startup only a
+        newer version is reported; from the menu every outcome is."""
+        current = app_version()
+
+        def work():
+            try:
+                result = latest_release(current)
+            except (OSError, ValueError) as e:
+                result = str(e)
+            self.update_checked.emit(result, manual)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_update_checked(self, result: Release | str, manual: bool) -> None:
+        current = app_version()
+        if isinstance(result, str):
+            if manual:
+                self.notify(f"Couldn't check for updates: {result}")
+        elif is_newer(result.version, current):
+            self.notify(
+                f"Shade {result.version} is available (you have {current}). Click to open the download page.",
+                open_on_click=result.url,
+            )
+        elif manual:
+            self.notify(f"Shade {current} is the latest version.")
 
     # ---- call notes -------------------------------------------------------
 
