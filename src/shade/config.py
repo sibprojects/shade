@@ -107,6 +107,7 @@ class Settings:
     profiles_dir: str = "profiles"
     sessions_dir: str = "sessions"
     keep_sessions_days: int = 0  # delete session folders older than this; 0 = keep all
+    check_updates: bool = True  # ask GitHub for a newer release at startup
     hotkeys: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_HOTKEYS))
     prices: dict[str, list[float]] = field(default_factory=lambda: copy.deepcopy(DEFAULT_PRICES))
 

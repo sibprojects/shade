@@ -160,6 +160,9 @@ class SettingsDialog(QDialog):
         self.auto.setChecked(settings.auto_enabled)
         self.auto_notes = QCheckBox("Write call notes when a session stops")
         self.auto_notes.setChecked(settings.auto_notes)
+        self.check_updates = QCheckBox("Check for a new version at startup")
+        self.check_updates.setChecked(settings.check_updates)
+        self.check_updates.setToolTip("Asks GitHub for the latest Shade release; only the Shade version is sent")
         self.keep_sessions = QSpinBox()
         self.keep_sessions.setRange(0, 3650)
         self.keep_sessions.setSpecialValueText("Never")  # 0: keep all sessions
@@ -241,6 +244,7 @@ class SettingsDialog(QDialog):
         dt.addRow("", self.auto)
         dt.addRow("", self.auto_notes)
         dt.addRow("Delete sessions older than", self.keep_sessions)
+        dt.addRow("", self.check_updates)
 
         audio_tab = QWidget()
         at = QFormLayout(audio_tab)
@@ -410,6 +414,7 @@ class SettingsDialog(QDialog):
             auto_enabled=self.auto.isChecked(),
             auto_notes=self.auto_notes.isChecked(),
             keep_sessions_days=self.keep_sessions.value(),
+            check_updates=self.check_updates.isChecked(),
             mic_device=self.mic.currentData(),
             mic_gain=self._gain(),
             loopback_device=self.loopback.currentData(),
