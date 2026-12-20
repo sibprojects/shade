@@ -19,6 +19,14 @@ def main() -> int:
 
         return run()
 
+    if frozen():
+        os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")  # no console to draw them in
+
+    from shade import log
+    from shade.ui.about import app_version
+
+    log.setup(version=app_version())
+
     from shade.env import load_env
 
     load_env()  # before any provider is created

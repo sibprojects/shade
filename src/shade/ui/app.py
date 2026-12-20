@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from PySide6.QtGui import QAction, QActionGroup, QDesktopServices
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QSystemTrayIcon
 
 from shade import gpu
+from shade import log as shade_log
 from shade.audio.capture import list_devices
 from shade.config import (
     DEFAULT_SETTINGS_PATH,
@@ -45,9 +48,12 @@ CAPTURE_WARNING = "Warning: window may be visible in screen sharing."
 VRAM_WARNING = "GPU memory almost full — hints may lag."
 NEXT_SESSION = "Applies to the next session."
 EXPORT_FILTERS = "PDF (*.pdf);;Markdown (*.md)"
+ERROR_NOTICE_GAP_S = 30  # one tray message for a burst of errors
 AUTO_BLOCKED = (
     "Auto hints are off for Claude Code (subscription): ask with the hotkey, or turn them on in Settings → Model."
 )
+
+log = logging.getLogger(__name__)
 
 
 def export_path(chosen_path: str, chosen_filter: str) -> Path:
@@ -64,6 +70,7 @@ class ShadeApp(QObject):
     notes_done = Signal(object)  # Path of notes.md
     notes_failed = Signal(str)
     update_checked = Signal(object, bool)  # Release or an error message; asked from the menu
+    error_caught = Signal(str)  # an uncaught error, from any thread
 
     def __init__(self, settings_path: Path = DEFAULT_SETTINGS_PATH) -> None:
         self.qapp = QApplication.instance() or QApplication(sys.argv)
@@ -122,6 +129,9 @@ class ShadeApp(QObject):
         self.transcriber_ready.connect(self._on_transcriber_ready)
         self.transcriber_failed.connect(self._on_transcriber_failed)
         self.update_checked.connect(self._on_update_checked)
+        self._last_error_notice = -ERROR_NOTICE_GAP_S
+        self.error_caught.connect(self._on_error)
+        shade_log.on_error(self.error_caught.emit)
         self.load_transcriber()
         self.prune_old_sessions()
         if self.settings.check_updates:
@@ -237,6 +247,7 @@ class ShadeApp(QObject):
         menu.addAction("Show", self.show_current_view)
         menu.addAction("Settings…", self.open_settings)
         menu.addAction("Open sessions folder", self.open_sessions_folder)
+        menu.addAction("Open log", self.open_log)
         menu.addAction("Check for updates", lambda: self.check_for_updates(manual=True))
         menu.addAction("About…", lambda: show_about(make_icon().pixmap(64, 64)))
         menu.addSeparator()
@@ -271,6 +282,7 @@ class ShadeApp(QObject):
     # ---- actions ----------------------------------------------------------
 
     def notify(self, message: str, open_on_click: Path | str | None = None) -> None:
+        log.info("Tray: %s", message)
         self._open_on_click = open_on_click
         self.tray.showMessage("Shade", message, QSystemTrayIcon.MessageIcon.Information, 4000)
 
@@ -280,6 +292,21 @@ class ShadeApp(QObject):
             QDesktopServices.openUrl(QUrl(target))
         elif target is not None and target.exists():
             os.startfile(target.resolve())  # noqa: S606 (Windows only)
+
+    def _on_error(self, message: str, now: float | None = None) -> None:
+        """Tell about an uncaught error (the details are in shade.log); a burst gives one message."""
+        now = time.monotonic() if now is None else now
+        if now - self._last_error_notice < ERROR_NOTICE_GAP_S:
+            return
+        self._last_error_notice = now
+        self.notify(f"Something went wrong: {message}. Click to open the log.", open_on_click=shade_log.log_path())
+
+    def open_log(self) -> None:
+        path = shade_log.log_path()
+        if path is None or not path.exists():
+            self.notify("No log yet.")
+            return
+        os.startfile(path)  # noqa: S606 (Windows only)
 
     # ---- updates ------------------------------------------------------------
 

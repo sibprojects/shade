@@ -9,3 +9,5 @@ profiles/*
 !profiles/example.md
 build/
 dist/
+shade.log
+shade.log.1

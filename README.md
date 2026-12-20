@@ -403,6 +403,10 @@ the Hugging Face cache. A tray icon appears; when its tooltip says
   (`small.en`, `distil-large-v3`) are swapped for multilingual ones. With
   Claude Code, questions are found by English rules, so in other languages
   only lines ending with "?" count; ask the rest with the hotkey.
+- **Log:** errors go to `shade.log` next to `Shade.exe` (in the project
+  folder when run from source), with a tray message when something goes
+  wrong; tray → **Open log**. The transcript, hints and API keys are never
+  written there. Attach it when you report a problem.
 - **Updates:** at startup Shade asks GitHub for the latest release and, when
   there is a newer one, says so in a tray message; a click opens the download
   page. Only the Shade version is sent. Tray → **Check for updates** checks
