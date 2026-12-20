@@ -7,6 +7,7 @@ native code leaves its stack here too. Never the transcript, hints or API keys.
 
 from __future__ import annotations
 
+import contextlib
 import faulthandler
 import logging
 import os
@@ -58,7 +59,8 @@ def setup(path: Path = LOG_FILE, version: str = "") -> Path:
     global _handler
     path = Path(path)
     if path.exists() and path.stat().st_size > MAX_BYTES:
-        os.replace(path, path.with_name(path.name + ".1"))
+        with contextlib.suppress(OSError):  # a running Shade has it open: keep appending
+            os.replace(path, path.with_name(path.name + ".1"))
     if _handler is not None:
         shutdown()
     _handler = logging.FileHandler(path, encoding="utf-8")
