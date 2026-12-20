@@ -31,6 +31,23 @@ def main() -> int:
 
     load_env()  # before any provider is created
 
+    from PySide6.QtWidgets import QApplication
+
+    from shade.ui.single_instance import SingleInstance
+
+    qapp = QApplication(sys.argv)  # noqa: F841 (ShadeApp uses it; kept for the whole run)
+    instance = SingleInstance()
+    if not instance.acquire():
+        answered = instance.show_running()
+        log.log.info("Shade is already running%s: this start quits", "" if answered else " but did not answer")
+        return 0
+
     from shade.ui.app import ShadeApp
 
-    return ShadeApp().run()
+    app = ShadeApp()
+    instance.activated.connect(app.show_current_view)
+    instance.listen()
+    try:
+        return app.run()
+    finally:
+        instance.release()
