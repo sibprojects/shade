@@ -316,6 +316,16 @@ its own cuDNN), so only an NVIDIA driver is required.
 `Shade.exe --self-test` checks the install without opening a window and
 writes the result to `self-test.txt`.
 
+**"Windows protected your PC" on the first start.** Shade.exe is not
+code-signed (a signing certificate costs money every year), so SmartScreen
+warns about any downloaded copy until it has been run by enough people.
+Click **More info**, then **Run anyway**; Windows remembers the choice for
+that file. If you want to check the download first: the release page lists
+the zip's SHA-256, and `Get-FileHash Shade-<version>-win64.zip` in
+PowerShell must print the same; the exe is built from this repository by
+[the release workflow](.github/workflows/release.yml), and the build log is
+public under **Actions**.
+
 ### From source
 
 ```powershell
