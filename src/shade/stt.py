@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from shade.languages import whisper_language
+from shade.languages import NO_SPACES, whisper_language
 from shade.models import Source, Utterance
 
 _JUNK = {
@@ -33,6 +33,16 @@ _JUNK = {
     "subtítulos realizados por la comunidad de amara.org",
     "napisy stworzone przez społeczność amara.org",
 }
+# Chinese and Japanese ones (video credits, "thanks for watching", "like and subscribe"),
+# measured on silence and noise; they come in many variants, so by their parts.
+_JUNK_PARTS = re.compile(
+    r"字幕志愿者|字幕由|中文字幕|优优独播剧场|打赏支持|明镜与点点|点赞|感谢观看|谢谢观看|"
+    r"作詞|作曲|編曲|未经许可|不得翻唱|ご視聴ありがとうございました|チャンネル登録"
+)
+# Below this average log-probability a Chinese or Japanese line is invented from noise
+# (measured: -1.1 to -2.4; real speech, even with noise, -0.4 or better). Whisper's own
+# threshold for "unsure" is the same -1.0.
+MIN_LOGPROB_NO_SPACES = -1.0
 
 
 def is_junk(text: str) -> bool:
@@ -40,7 +50,9 @@ def is_junk(text: str) -> bool:
     stripped = text.strip()
     if not re.search(r"\w", stripped):
         return True
-    return stripped.lower().strip(".!?, ") in _JUNK
+    if _JUNK_PARTS.search(stripped):
+        return True
+    return stripped.lower().strip(".!?, 。！？，、…") in _JUNK
 
 
 MAX_PROMPT_CHARS = 600
@@ -79,7 +91,7 @@ class Transcriber:
         self.model = WhisperModel(model, device=device, compute_type=compute_type)
 
     def transcribe(self, audio: np.ndarray, prompt: str | None = None, language: str = "en") -> str:
-        segments, _ = self.model.transcribe(
+        segments, info = self.model.transcribe(
             audio,
             language=whisper_language(language),
             beam_size=1,
@@ -88,7 +100,10 @@ class Transcriber:
             without_timestamps=True,
             initial_prompt=prompt,
         )
-        return " ".join(s.text.strip() for s in segments).strip()
+        unsure_is_noise = info.language in NO_SPACES  # also when detected automatically
+        kept = [s for s in segments if not (unsure_is_noise and s.avg_logprob < MIN_LOGPROB_NO_SPACES)]
+        joiner = "" if info.language in NO_SPACES else " "
+        return joiner.join(s.text.strip() for s in kept).strip()
 
 
 class SttWorker:

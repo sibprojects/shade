@@ -1,10 +1,8 @@
-"""The language of the call: what the speech model listens for and what the answers are in.
-
-Languages that do not separate words with spaces (Chinese, Japanese) are left
-out: question detection counts words.
-"""
+"""The language of the call: what the speech model listens for and what the answers are in."""
 
 from __future__ import annotations
+
+import re
 
 AUTO = "auto"  # the speech model guesses each phrase's language
 
@@ -13,12 +11,14 @@ LANGUAGES = {
     "en": "English",
     AUTO: "Detect automatically",
     "ar": "Arabic",
+    "zh": "Chinese",
     "cs": "Czech",
     "nl": "Dutch",
     "fr": "French",
     "de": "German",
     "hi": "Hindi",
     "it": "Italian",
+    "ja": "Japanese",
     "ko": "Korean",
     "pl": "Polish",
     "pt": "Portuguese",
@@ -41,6 +41,20 @@ _MULTILINGUAL = {
     "distil-large-v3": "large-v3-turbo",
     "distil-large-v3.5": "large-v3-turbo",
 }
+
+
+# Written without spaces between words.
+NO_SPACES = ("zh", "ja")
+_NO_SPACE_CHARS = re.compile(r"[぀-ヿ㐀-䶿一-鿿豈-﫿]")
+
+
+def word_count(text: str) -> int:
+    """Words in a line; Chinese and Japanese characters count about two to a word."""
+    count = 0
+    for token in text.split():
+        chars = len(_NO_SPACE_CHARS.findall(token))
+        count += max(1, (chars + 1) // 2) if chars else 1
+    return count
 
 
 def known(code: str) -> str:

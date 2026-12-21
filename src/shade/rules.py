@@ -41,7 +41,7 @@ _INDIRECT = re.compile(
 
 
 def _normalize(text: str) -> str:
-    t = text.strip().lower().replace("’", "'")
+    t = text.strip().lower().replace("’", "'").replace("？", "?")  # Chinese and Japanese "?"
     while True:
         stripped = _FILLERS.sub("", t, count=1)
         if stripped == t:
