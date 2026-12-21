@@ -94,6 +94,7 @@ def test_frozen_app_takes_cublas_from_its_own_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
     monkeypatch.setattr(gpu, "_add_dll_dir", added.append)
+    monkeypatch.setattr(gpu, "_dlls_ready", False)
     gpu.setup_cuda_dlls()
     assert added == [tmp_path / gpu.CUDA_DIR]
 

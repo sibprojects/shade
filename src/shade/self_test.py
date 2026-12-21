@@ -2,8 +2,8 @@
 opening a window. Results go to self-test.txt next to the exe (a windowed exe has
 no console); the exit code is 0 when every check passed.
 
-The speech model on the GPU is checked only where there is an NVIDIA GPU and the
-model is already downloaded (CI machines have neither).
+The speech model is run where it is already downloaded: on the GPU when there
+is an NVIDIA one, else on the CPU (the CPU build always uses the CPU).
 """
 
 from __future__ import annotations
@@ -46,15 +46,21 @@ def _audio_devices() -> str:
     return f"{len(found.get('mic', []))} mics, {len(found.get('loopback', []))} system audio"
 
 
-def _whisper_on_gpu() -> str:
-    import ctranslate2
+def _speech_device() -> str:
+    from shade.gpu import cpu_build, stt_device
+
+    device = stt_device()
+    return f"{device} ({'CPU build' if cpu_build() else 'GPU build'})"
+
+
+def _speech_model() -> str:
     import numpy as np
 
     from shade.config import Settings, stt_config
+    from shade.gpu import stt_device
 
-    if ctranslate2.get_cuda_device_count() == 0:
-        return "skipped: no CUDA GPU"
-    model, compute = stt_config(Settings())
+    device = stt_device()
+    model, compute = stt_config(Settings(), device)
     from faster_whisper.utils import download_model
 
     try:
@@ -63,15 +69,16 @@ def _whisper_on_gpu() -> str:
         return f"skipped: {model} not downloaded yet"
     from shade.stt import Transcriber
 
-    text = Transcriber(model, compute).transcribe(np.zeros(16000, dtype=np.float32))
-    return f"{model} ran on the GPU ({text!r} for a second of silence)"
+    text = Transcriber(model, compute, device).transcribe(np.zeros(16000, dtype=np.float32))
+    return f"{model} ran on the {device.upper()} ({text!r} for a second of silence)"
 
 
 CHECKS: list[tuple[str, Callable[[], str]]] = [
     ("modules", _modules),
     ("voice detection model", _vad),
     ("audio devices", _audio_devices),
-    ("speech model on GPU", _whisper_on_gpu),
+    ("speech device", _speech_device),
+    ("speech model", _speech_model),
 ]
 
 

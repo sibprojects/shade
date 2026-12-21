@@ -1,5 +1,6 @@
 # PyInstaller spec for Shade.exe: one folder (a single-file exe would unpack
 # about a gigabyte on every start). Build with: uv run python scripts/build_exe.py
+# (add --cpu for the build without CUDA: the speech model then runs on the CPU).
 # ruff: noqa
 
 import glob
@@ -10,6 +11,8 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, co
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 SITE = os.path.join(ROOT, ".venv", "Lib", "site-packages")
 
+CPU_ONLY = os.environ.get("SHADE_CPU") == "1"
+
 # Only cuBLAS from the nvidia wheels (see shade.gpu.CUDA_DLLS); cuDNN comes with ctranslate2.
 CUDA = [
     (path, "cuda")
@@ -17,6 +20,8 @@ CUDA = [
     for path in glob.glob(os.path.join(SITE, "nvidia", "cublas", "bin", name))
 ]
 assert len(CUDA) == 2, "cuBLAS DLLs not found: run `uv sync` first"
+if CPU_ONLY:
+    CUDA = []  # no cuda/ folder: shade.gpu.cpu_build() is True
 
 a = Analysis(
     [os.path.join(ROOT, "src", "shade", "__main__.py")],

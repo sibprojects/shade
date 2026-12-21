@@ -65,6 +65,20 @@ def export_path(chosen_path: str, chosen_filter: str) -> Path:
     return out
 
 
+def load_speech_model(config: tuple[str, str, str], settings: Settings):
+    """(config, Transcriber, GPU problem or None). When the GPU can't load the model
+    (old driver, missing library), the CPU one is loaded instead and the GPU is not tried again."""
+    try:
+        return config, Transcriber(*config), None
+    except Exception as e:
+        if config[2] != "cuda":
+            raise
+        log.warning("Speech model failed on the GPU, using the CPU: %s", e)
+        gpu.disable_cuda()
+        cpu = (*stt_config(settings, "cpu"), "cpu")
+        return cpu, Transcriber(*cpu), str(e).splitlines()[0] if str(e) else type(e).__name__
+
+
 class ShadeApp(QObject):
     transcriber_ready = Signal(object)
     transcriber_failed = Signal(str)
@@ -188,9 +202,14 @@ class ShadeApp(QObject):
 
     # ---- speech model ---------------------------------------------------
 
+    def speech_config(self) -> tuple[str, str, str]:
+        """Speech model, compute type and device for the current settings."""
+        device = gpu.stt_device()
+        return (*stt_config(self.settings, device), device)
+
     def load_transcriber(self) -> None:
         """(Re)load the speech model for the current provider in the background."""
-        config = stt_config(self.settings)
+        config = self.speech_config()
         if self._loading or config == self.transcriber_config:
             return
         self._loading = True
@@ -199,16 +218,20 @@ class ShadeApp(QObject):
 
         def work():
             try:
-                self.transcriber_ready.emit((config, Transcriber(*config)))
+                self.transcriber_ready.emit(load_speech_model(config, self.settings))
             except Exception as e:
+                log.exception("Speech model failed to load")
                 self.transcriber_failed.emit(str(e))
 
         threading.Thread(target=work, daemon=True).start()
 
     def _on_transcriber_ready(self, result) -> None:
         self._loading = False
-        self.transcriber_config, self.transcriber = result
-        self.tray.setToolTip("Shade — ready")
+        self.transcriber_config, self.transcriber, gpu_problem = result
+        on_cpu = self.transcriber_config[2] == "cpu"
+        self.tray.setToolTip("Shade — ready" + (" (speech on the CPU)" if on_cpu else ""))
+        if gpu_problem:
+            self.notify(f"The GPU can't run the speech model ({gpu_problem}); using the CPU, which is slower.")
         self.load_transcriber()  # settings may have changed while loading
 
     def _on_transcriber_failed(self, message: str) -> None:
@@ -366,7 +389,7 @@ class ShadeApp(QObject):
     def start_session(self, profile: Path) -> None:
         if self.session:
             self.stop_session()
-        if self.transcriber is None or self.transcriber_config != stt_config(self.settings):
+        if self.transcriber is None or self.transcriber_config != self.speech_config():
             self.load_transcriber()
             self.notify("Speech model is still loading — try again in a moment.")
             return
@@ -459,7 +482,7 @@ class ShadeApp(QObject):
         self.apply_settings(dialog.result_settings(accepted))
 
     def open_settings(self) -> None:
-        dialog = SettingsDialog(self.settings, list_devices())
+        dialog = SettingsDialog(self.settings, list_devices(), speech_on_cpu=gpu.stt_device() == "cpu")
         dialog.applied.connect(self.apply_settings)
         if dialog.exec():
             self.apply_settings(dialog.result_settings())

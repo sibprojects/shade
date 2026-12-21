@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag like v0.2.0 (the same version as in pyproject.toml): Shade.exe is
-# built, checked with --self-test and attached to a new GitHub release.
+# built twice (with CUDA for NVIDIA GPUs, and the smaller CPU build), each checked
+# with --self-test, and both zips are attached to a new GitHub release.
 # A push that changes the packaging or the dependencies only builds and checks
 # Shade.exe (no release). Run it by hand to get the zip as a workflow artifact.
 on:
@@ -40,6 +41,7 @@ jobs:
 
       - run: uv sync --locked --python 3.11 --group build
       - run: uv run --no-sync python scripts/build_exe.py
+      - run: uv run --no-sync python scripts/build_exe.py --cpu
 
       - name: Self-test of Shade.exe
         shell: pwsh
@@ -48,15 +50,25 @@ jobs:
           Get-Content dist\Shade\self-test.txt
           if ($p.ExitCode -ne 0) { throw "Self-test failed" }
 
+      # The runner has no GPU, so the CPU build really runs its speech model.
+      - name: Self-test of the CPU build (with its speech model)
+        shell: pwsh
+        run: |
+          uv run --no-sync python -c "from faster_whisper.utils import download_model; download_model('small.en')"
+          $p = Start-Process -FilePath dist\cpu\Shade\Shade.exe -ArgumentList "--self-test" -Wait -PassThru
+          Get-Content dist\cpu\Shade\self-test.txt
+          if ($p.ExitCode -ne 0) { throw "Self-test failed" }
+          if (-not (Select-String -Path dist\cpu\Shade\self-test.txt -Pattern "ran on the CPU" -Quiet)) { throw "Speech model did not run" }
+
       - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch'
         with:
           name: Shade-win64
-          path: dist/Shade-*-win64.zip
+          path: dist/Shade-*-win64*.zip
           compression-level: 0  # already a zip
 
       - name: GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" (Get-ChildItem dist\Shade-*-win64.zip).FullName --title "Shade ${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" (Get-ChildItem dist\Shade-*-win64*.zip).FullName --title "Shade ${{ github.ref_name }}" --generate-notes

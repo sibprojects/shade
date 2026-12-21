@@ -1,13 +1,15 @@
 """Build dist/Shade (Shade.exe and its files) and dist/Shade-<version>-win64.zip.
 
     uv sync --group build
-    uv run python scripts/build_exe.py
+    uv run python scripts/build_exe.py          # with CUDA (NVIDIA GPU)
+    uv run python scripts/build_exe.py --cpu    # without: dist/cpu/Shade, ...-win64-cpu.zip
 
 The zip is what a GitHub release carries (.github/workflows/release.yml).
 """
 
 from __future__ import annotations
 
+import os
 import shutil
 import struct
 import subprocess
@@ -75,8 +77,9 @@ def version_info(version: str) -> str:
 """
 
 
-def build() -> Path:
+def build(cpu: bool = False) -> Path:
     version = project_version()
+    dist = DIST / "cpu" if cpu else DIST
     BUILD.mkdir(exist_ok=True)
     write_icon(BUILD / "shade.ico")
     (BUILD / "version.txt").write_text(version_info(version), encoding="utf-8")
@@ -89,17 +92,18 @@ def build() -> Path:
             "--noconfirm",
             "--clean",
             "--distpath",
-            str(DIST),
+            str(dist),
             "--workpath",
-            str(BUILD / "pyinstaller"),
+            str(BUILD / ("pyinstaller-cpu" if cpu else "pyinstaller")),
         ],
         check=True,
+        env={**os.environ, "SHADE_CPU": "1" if cpu else "0"},
     )
-    app = DIST / "Shade"
+    app = dist / "Shade"
     for name in EXTRAS:
         (app / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, app / name)
-    archive = DIST / f"Shade-{version}-win64.zip"
+    archive = DIST / f"Shade-{version}-win64{'-cpu' if cpu else ''}.zip"
     archive.unlink(missing_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in sorted(app.rglob("*")):
@@ -110,4 +114,4 @@ def build() -> Path:
 
 
 if __name__ == "__main__":
-    build()
+    build(cpu="--cpu" in sys.argv[1:])
