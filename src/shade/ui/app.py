@@ -42,6 +42,7 @@ from shade.ui.profile_dialog import ProfileDialog
 from shade.ui.region_select import RegionSelector
 from shade.ui.session_export import export_session
 from shade.ui.settings_dialog import SettingsDialog
+from shade.ui.welcome import WelcomeDialog, needs_welcome
 from shade.updates import Release, is_newer, latest_release
 
 CAPTURE_WARNING = "Warning: window may be visible in screen sharing."
@@ -136,6 +137,8 @@ class ShadeApp(QObject):
         self.prune_old_sessions()
         if self.settings.check_updates:
             self.check_for_updates()
+        if needs_welcome(self.settings):
+            QTimer.singleShot(0, self.open_welcome)  # once the event loop runs
 
     # ---- hotkeys --------------------------------------------------------
 
@@ -245,6 +248,7 @@ class ShadeApp(QObject):
             view_menu.addAction(a)
             self.view_actions[mode] = a
         menu.addAction("Show", self.show_current_view)
+        menu.addAction("Set up AI model…", self.open_welcome)
         menu.addAction("Settings…", self.open_settings)
         menu.addAction("Open sessions folder", self.open_sessions_folder)
         menu.addAction("Open log", self.open_log)
@@ -448,6 +452,11 @@ class ShadeApp(QObject):
         if not self._vram_warned and gpu.vram_nearly_full(gpu.vram()):
             self._vram_warned = True
             self.bridge.emit_event(Status(VRAM_WARNING))
+
+    def open_welcome(self) -> None:
+        dialog = WelcomeDialog(self.settings)
+        accepted = bool(dialog.exec())
+        self.apply_settings(dialog.result_settings(accepted))
 
     def open_settings(self) -> None:
         dialog = SettingsDialog(self.settings, list_devices())

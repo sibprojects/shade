@@ -306,8 +306,11 @@ sessions/       saved calls (git-ignored)
 Download `Shade-<version>-win64.zip` from
 [Releases](https://github.com/sibprojects/shade/releases), unpack it anywhere
 and start `Shade\Shade.exe`. It is portable: settings, `profiles\`,
-`sessions\` and `.env` live next to the exe. Rename `.env.example` to `.env`
-and put your key(s) in it (Claude Code and local models need none). The zip
+`sessions\` and `.env` live next to the exe. On the first start a **Welcome**
+window asks which AI model to use; for one that needs a key, **Open .env**
+opens the file in Notepad with a line for it: paste the key after `=`, save,
+and Shade sees it (Claude Code and local models need none). Reopen it from
+tray → **Set up AI model…**. The zip
 carries the CUDA libraries the speech model needs (cuBLAS; ctranslate2 brings
 its own cuDNN), so only an NVIDIA driver is required.
 `Shade.exe --self-test` checks the install without opening a window and
