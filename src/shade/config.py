@@ -108,6 +108,7 @@ class Settings:
     sessions_dir: str = "sessions"
     keep_sessions_days: int = 0  # delete session folders older than this; 0 = keep all
     check_updates: bool = True  # ask GitHub for a newer release at startup
+    show_welcome: bool = True  # the setup window at startup while the model has no key
     hotkeys: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_HOTKEYS))
     prices: dict[str, list[float]] = field(default_factory=lambda: copy.deepcopy(DEFAULT_PRICES))
 

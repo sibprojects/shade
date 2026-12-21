@@ -42,6 +42,28 @@ STORE_FIELDS = (
 )
 
 
+def key_env(key: str, presets: dict[str, dict]) -> str:
+    """The environment variable holding the provider's API key ("" when it needs none)."""
+    if key == "claude":
+        return "ANTHROPIC_API_KEY"
+    return presets.get(key, {}).get("key_env") or ""
+
+
+def provider_status(key: str, presets: dict[str, dict], cc_path: str = "") -> tuple[bool, str]:
+    """(ready, what to tell): is the key set, or Claude Code installed?"""
+    if key == "claude_code":
+        exe = find_claude(cc_path)
+        if exe:
+            return True, f"Uses your Claude subscription · {exe}"
+        return False, "Claude Code not found: install it or set its path"
+    env = key_env(key, presets)
+    if not env:
+        return True, "No API key needed"
+    if os.environ.get(env):
+        return True, f"{env} is set"
+    return False, f"{env} is not set"
+
+
 class ProviderStore:
     """Settings of every provider while the dialog is open."""
 
@@ -214,20 +236,8 @@ class ProviderPanel(QWidget):
         self.changed.emit(key)
 
     def _update_key_status(self, *_) -> None:
-        key = self.key()
-        if key == "claude_code":
-            exe = find_claude(self.cc_path.text().strip())
-            self.key_status.setText(
-                f"Uses your Claude subscription · {exe}" if exe else "Claude Code not found: install it or set its path"
-            )
-            return
-        env = "ANTHROPIC_API_KEY" if key == "claude" else (self.store.presets.get(key, {}).get("key_env") or "")
-        if not env:
-            self.key_status.setText("No API key needed")
-        elif os.environ.get(env):
-            self.key_status.setText(f"{env} is set")
-        else:
-            self.key_status.setText(f"{env} is not set")
+        _, text = provider_status(self.key(), self.store.presets, self.cc_path.text().strip())
+        self.key_status.setText(text)
 
     def _test_connection(self) -> None:
         env = self.store.presets.get(self.key(), {}).get("key_env") or ""
