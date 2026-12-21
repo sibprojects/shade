@@ -28,8 +28,9 @@ def test_auto_lets_whisper_detect():
     assert answer_language("auto") == "the language of the call"
 
 
-def test_no_language_without_spaces_between_words():
-    assert "zh" not in LANGUAGES and "ja" not in LANGUAGES  # questions are found by word count
+def test_chinese_and_japanese_are_offered():
+    assert LANGUAGES["zh"] == "Chinese"
+    assert LANGUAGES["ja"] == "Japanese"
 
 
 def test_english_only_speech_models_are_swapped_for_other_languages():
