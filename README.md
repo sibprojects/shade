@@ -296,23 +296,35 @@ sessions/       saved calls (git-ignored)
 
 - Windows 10 2004+ / Windows 11
 - Python 3.11–3.14 (3.11 by default, see `.python-version`) and [uv](https://docs.astral.sh/uv/)
-- NVIDIA GPU with CUDA 12 support (tested target: RTX 3070 Ti, 8 GB)
+- NVIDIA GPU with CUDA 12 support recommended (tested target: RTX 3070 Ti, 8 GB); without one, speech runs on the CPU with a smaller, less accurate model
 - Headphones are recommended, so the microphone doesn't pick up the other side
 
 ## Setup
 
 ### Shade.exe (no Python needed)
 
-Download `Shade-<version>-win64.zip` from
-[Releases](https://github.com/sibprojects/shade/releases), unpack it anywhere
+Download from [Releases](https://github.com/sibprojects/shade/releases):
+
+- `Shade-<version>-win64.zip` (~665 MB) for a PC with an NVIDIA GPU: speech
+  runs on the GPU with `large-v3-turbo` (a phrase in about 0.3 s). It carries
+  the CUDA libraries the speech model needs (cuBLAS; ctranslate2 brings its
+  own cuDNN), so only an NVIDIA driver is required.
+- `Shade-<version>-win64-cpu.zip` (~135 MB) for any other PC: speech runs on
+  the CPU with `small.en` (`small` for other call languages). Less accurate
+  and slower: a 9-second phrase took 1.9 s on a 32-thread CPU, so expect
+  several seconds on a laptop. The model is `stt_model_cpu` in
+  `settings.toml` (`medium.en`: 5.6 s on the same CPU).
+
+The GPU build also works without a GPU (it falls back to the CPU in the same
+way, and a tray message says so when the GPU can't run the model).
+
+Unpack it anywhere
 and start `Shade\Shade.exe`. It is portable: settings, `profiles\`,
 `sessions\` and `.env` live next to the exe. On the first start a **Welcome**
 window asks which AI model to use; for one that needs a key, **Open .env**
 opens the file in Notepad with a line for it: paste the key after `=`, save,
 and Shade sees it (Claude Code and local models need none). Reopen it from
-tray → **Set up AI model…**. The zip
-carries the CUDA libraries the speech model needs (cuBLAS; ctranslate2 brings
-its own cuDNN), so only an NVIDIA driver is required.
+tray → **Set up AI model…**.
 `Shade.exe --self-test` checks the install without opening a window and
 writes the result to `self-test.txt`.
 
@@ -461,10 +473,13 @@ the answer; `latency.md` has the medians.
   in `pyproject.toml`).
 - **Build Shade.exe:** `uv sync --group build`, then
   `uv run python scripts/build_exe.py` → `dist\Shade\` and
-  `dist\Shade-<version>-win64.zip` (PyInstaller, `packaging\shade.spec`).
+  `dist\Shade-<version>-win64.zip` (PyInstaller, `packaging\shade.spec`);
+  with `--cpu`, the build without CUDA → `dist\cpu\Shade\` and
+  `dist\Shade-<version>-win64-cpu.zip`.
 - **Release:** set `version` in `pyproject.toml`, then push a tag `v<version>`:
-  the Release workflow builds the zip, runs `Shade.exe --self-test` and
-  attaches the zip to a new GitHub release.
+  the Release workflow builds both zips, runs `Shade.exe --self-test` in each
+  (the CPU build with its speech model) and attaches them to a new GitHub
+  release.
 - **Docs:** [design](docs/superpowers/specs/2026-11-09-shade-design.md) ·
   [implementation plan](docs/superpowers/plans/2026-11-09-shade.md)
 

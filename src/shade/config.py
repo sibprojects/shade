@@ -102,6 +102,9 @@ class Settings:
     stt_compute: str = "float16"
     stt_model_light: str = "small.en"
     stt_compute_light: str = "int8_float16"
+    # Without an NVIDIA GPU: a model the CPU transcribes in about a second.
+    stt_model_cpu: str = "small.en"
+    stt_compute_cpu: str = "int8"
     vad_silence_ms: int = 600
     context_seconds: int = 180
     profiles_dir: str = "profiles"
@@ -135,10 +138,13 @@ def detection_by_rules(s: Settings) -> bool:
     return s.provider == "claude_code"
 
 
-def stt_config(s: Settings) -> tuple[str, str]:
+def stt_config(s: Settings, device: str = "cuda") -> tuple[str, str]:
     """Speech model and compute type; lighter when the answer model shares this
-    GPU (a model on another PC in the network leaves it alone)."""
-    if llm_on_this_pc(s):
+    GPU (a model on another PC in the network leaves it alone), and the small
+    one on the CPU."""
+    if device == "cpu":
+        model, compute = s.stt_model_cpu, s.stt_compute_cpu
+    elif llm_on_this_pc(s):
         model, compute = s.stt_model_light, s.stt_compute_light
     else:
         model, compute = s.stt_model, s.stt_compute

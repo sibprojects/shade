@@ -80,6 +80,7 @@ class SettingsDialog(QDialog):
         devices: dict[str, list[str]],
         parent: QWidget | None = None,
         start_meter: bool = True,
+        speech_on_cpu: bool = False,
     ):
         super().__init__(parent)
         self.setWindowTitle("Shade settings")
@@ -189,6 +190,12 @@ class SettingsDialog(QDialog):
         if self.stt_model.findData(settings.stt_model) < 0:
             self.stt_model.addItem(settings.stt_model, settings.stt_model)
         self.stt_model.setCurrentIndex(self.stt_model.findData(settings.stt_model))
+        self.cpu_note = QLabel(
+            f"No NVIDIA GPU: speech runs on the CPU with {settings.stt_model_cpu}. The model above is used with a GPU."
+        )
+        self.cpu_note.setObjectName("status")
+        self.cpu_note.setWordWrap(True)
+        self.cpu_note.setVisible(speech_on_cpu)
         self.call_language = QComboBox()
         for code, name in LANGUAGES.items():
             self.call_language.addItem(name, code)
@@ -257,6 +264,7 @@ class SettingsDialog(QDialog):
         at.addRow("System audio", self.loopback)
         at.addRow("Call language", self.call_language)
         at.addRow("Speech model", self.stt_model)
+        at.addRow("", self.cpu_note)
         at.addRow("End of phrase pause", self.vad_silence)
         at.addRow("Context sent to model", self.context)
 
