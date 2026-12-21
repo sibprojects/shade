@@ -63,7 +63,12 @@ def test_restore_after_minimize_brings_window_to_front(qtbot):
     qtbot.waitUntil(lambda: w.isVisible(), timeout=2000)
     assert not user32.IsIconic(hwnd)
     # On top of the normal windows: only always-on-top ones (other apps', say) may be above it.
-    assert _visible_windows_above(hwnd, user32) == []
+    # Windows doesn't let a process that got no input (this test) cover the window the user
+    # is working in; a click on the tray icon, a hotkey or a second start give Shade that
+    # right. So while another app has the foreground, only that window may stay above.
+    foreground = user32.GetForegroundWindow()
+    allowed = [] if foreground == hwnd else [foreground]
+    assert [w for w in _visible_windows_above(hwnd, user32) if w not in allowed] == []
 
 
 def _visible_windows_above(hwnd, user32):
