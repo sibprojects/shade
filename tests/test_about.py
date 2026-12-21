@@ -1,3 +1,6 @@
+import tomllib
+from pathlib import Path
+
 from shade.ui.about import REPO_URL, about_html, app_version
 
 
@@ -10,4 +13,5 @@ def test_about_has_name_version_link_and_license():
 
 
 def test_app_version_from_package_metadata():
-    assert app_version() == "0.1.0"
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    assert app_version() == tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
